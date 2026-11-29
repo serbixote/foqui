@@ -953,33 +953,30 @@ class _DurationChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final fill = selected
-        ? scheme.primary.withValues(alpha: 0.12)
-        : scheme.surfaceContainerHighest;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    // Opaque fills only. A translucent primary fades the chip out as it tweens.
+    final fill = selected ? scheme.primary : scheme.surfaceContainerHighest;
+    final foreground = selected ? scheme.onPrimary : scheme.onSurface;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
         onTap: onTap,
-        splashFactory: NoSplash.splashFactory,
-        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
-          duration: kMotion,
+          duration: reduced ? Duration.zero : kMotion,
           curve: kMotionCurve,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: fill,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: AnimatedDefaultTextStyle(
-            duration: kMotion,
-            curve: kMotionCurve,
-            style: (theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
+          child: Text(
+            label,
+            style: theme.textTheme.labelLarge?.copyWith(
               fontWeight: FontWeight.w600,
-              color: selected ? scheme.primary : scheme.onSurface,
+              color: foreground,
             ),
-            child: Text(label),
           ),
         ),
       ),
