@@ -15,3 +15,7 @@ Signing needs the app and its extensions: `foqui.theboringbuilders.xyz`, `foqui.
 3. In Xcode, confirm the Runner, FocusActivityMonitor, FocusShieldConfiguration, and FocusShieldAction targets use team `PPKD4UG65K` and their entitlements files.
 
 Family Controls for the App Store needs Apple's distribution approval. Development builds work once the capability is on the App ID.
+
+## Website
+
+The landing page is an Astro site in `web/`. See [web/README.md](web/README.md) for the local server, the production preview, and how to deploy it to Firebase Hosting.
