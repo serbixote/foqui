@@ -11,6 +11,7 @@ import '../state/auth.dart';
 import '../state/focus_controller.dart';
 import '../state/profile.dart';
 import '../theme/app_theme.dart';
+import '../widgets/chat_message_text.dart';
 import '../widgets/sheet_header.dart';
 
 const _uuid = Uuid();
@@ -235,7 +236,10 @@ class _Bubble extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              Text(message.text, style: theme.textTheme.bodyLarge),
+              ChatMessageText(
+                text: message.text,
+                style: theme.textTheme.bodyLarge,
+              ),
               const SizedBox(height: 4),
               Row(
                 mainAxisSize: MainAxisSize.min,

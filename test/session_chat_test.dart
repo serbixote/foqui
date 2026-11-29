@@ -1,5 +1,8 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foqui/models/session_chat.dart';
+import 'package:foqui/widgets/chat_message_text.dart';
 
 void main() {
   test('a chat keeps the latest 200 messages', () {
@@ -118,5 +121,65 @@ void main() {
       ),
       isFalse,
     );
+  });
+
+  test('web addresses in a message are links', () {
+    final spans = chatMessageSpans(
+      'see https://example.com/docs, and www.foqui.app/join.',
+    );
+
+    expect(spans.map((span) => span.text), [
+      'see ',
+      'https://example.com/docs',
+      ', and ',
+      'www.foqui.app/join',
+      '.',
+    ]);
+    expect(spans[1].uri, Uri.parse('https://example.com/docs'));
+    expect(spans[3].uri, Uri.parse('https://www.foqui.app/join'));
+    expect(
+      chatMessageSpans('HTTPS://Example.com/A').single.uri,
+      Uri.parse('https://example.com/A'),
+    );
+  });
+
+  test('punctuation around a link stays outside it', () {
+    final spans = chatMessageSpans('read (https://example.com/a_(b)).');
+
+    expect(spans.map((span) => span.text), [
+      'read (',
+      'https://example.com/a_(b)',
+      ').',
+    ]);
+    expect(spans[1].uri, Uri.parse('https://example.com/a_(b)'));
+  });
+
+  test('ordinary text is not a link', () {
+    expect(chatMessageSpans('meet at 1.2 and talk').single.uri, isNull);
+    expect(chatMessageSpans('prefixhttps://example.com').single.uri, isNull);
+  });
+
+  testWidgets('a web address in a message can be tapped', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: ChatMessageText(text: 'see https://example.com/docs.'),
+        ),
+      ),
+    );
+
+    final text = tester.widget<Text>(
+      find.text('see https://example.com/docs.'),
+    );
+    final children = (text.textSpan! as TextSpan).children!.cast<TextSpan>();
+    expect(children.map((span) => span.text), [
+      'see ',
+      'https://example.com/docs',
+      '.',
+    ]);
+    expect(children[1].recognizer, isA<TapGestureRecognizer>());
+    expect(children[1].style?.decoration, TextDecoration.underline);
+    expect(children[0].recognizer, isNull);
+    expect(children[2].recognizer, isNull);
   });
 }
