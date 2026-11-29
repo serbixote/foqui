@@ -17,9 +17,11 @@ import '../models/shared_session.dart';
 import '../models/user_profile.dart';
 import '../repositories/invite.dart';
 import '../screens/end_session_sheet.dart';
+import '../screens/label_sheet.dart';
 import '../screens/screen_time_sheet.dart';
 import '../screens/session_chat_page.dart';
 import '../screens/shared_session_sheets.dart';
+import 'sheet_header.dart';
 import '../state/auth.dart';
 import '../state/chat_seen.dart';
 import '../services/focus_shield_bridge.dart';
@@ -27,6 +29,7 @@ import '../state/focus_controller.dart';
 import '../state/profile.dart';
 import '../theme/app_theme.dart';
 import 'motion.dart';
+import 'session_bar_button.dart';
 
 const _liveGreen = Color(0xFF30D158);
 
@@ -72,6 +75,7 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
   String? _chatSessionId;
   var _chatOpen = false;
   var _chatStarting = false;
+  var _labelsOpen = false;
 
   @override
   void initState() {
@@ -250,10 +254,43 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
 
   void _closeChat() => setState(() => _chatOpen = false);
 
-  /// The chat is a real page, so the iOS edge swipe pops it.
-  void _onChatPageRemoved(Page<Object?> page) {
-    if (page.key != const ValueKey('session-chat') || !_chatOpen) return;
-    setState(() => _chatOpen = false);
+  void _openLabels() {
+    HapticFeedback.selectionClick();
+    setState(() => _labelsOpen = true);
+  }
+
+  void _closeLabels() => setState(() => _labelsOpen = false);
+
+  /// Pages inside the sheet, so the iOS edge swipe pops them.
+  void _onSheetPageRemoved(Page<Object?> page) {
+    if (page.key == const ValueKey('session-chat') && _chatOpen) {
+      setState(() => _chatOpen = false);
+      return;
+    }
+    if (page.key == const ValueKey('session-labels') && _labelsOpen) {
+      setState(() => _labelsOpen = false);
+    }
+  }
+
+  void _applyCreatedLabel(FocusState? previous, FocusState next) {
+    if (!_labelsOpen || previous == null) return;
+    final known = {for (final label in previous.customLabels) label.id};
+    for (final created in next.customLabels) {
+      if (known.contains(created.id)) continue;
+      final current = next.foregroundSession;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_labelsOpen) return;
+        if (current != null) {
+          unawaited(
+            ref
+                .read(focusControllerProvider.notifier)
+                .setSessionLabel(sessionId: current.id, label: created),
+          );
+        }
+        _closeLabels();
+      });
+      return;
+    }
   }
 
   Future<void> _startChat(SharedSession shared) async {
@@ -273,6 +310,8 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
   }
 
   Future<void> _begin(FocusSession session) async {
+    if (!await focusPermissionsReady(context, ref)) return;
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final joined = session.sharedSessionId != null && !session.sharedHost;
@@ -481,11 +520,13 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
     if (session?.id != _chatSessionId) {
       _chatSessionId = session?.id;
       _chatOpen = false;
+      _labelsOpen = false;
     }
     final labels = focus.labels;
     final waiting = session?.outcome == SessionOutcome.created;
     ref.listen(focusControllerProvider, (previous, next) {
       _sync(next.foregroundSession);
+      _applyCreatedLabel(previous, next);
     });
     final sharedId = session?.sharedSessionId ?? '';
     ref.listen(sharedSessionProvider(sharedId), (previous, next) {
@@ -609,7 +650,7 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
               initialRoute: null,
               onGenerateInitialRoutes: (navigator, initialRoute) =>
                   const <Route<dynamic>>[],
-              onDidRemovePage: _onChatPageRemoved,
+              onDidRemovePage: _onSheetPageRemoved,
               pages: [
                 CupertinoPage(
                   key: const ValueKey('session'),
@@ -720,9 +761,8 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
                                     child: FittedBox(
                                       fit: BoxFit.scaleDown,
                                       alignment: Alignment.bottomLeft,
-                                      child: _ElapsedClock(
-                                        elapsed: _elapsed(session, shownAt),
-                                        total: _total(session),
+                                      child: _SessionClock(
+                                        time: _clock(session, shownAt),
                                       ),
                                     ),
                                   ),
@@ -745,19 +785,7 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
                               _SessionHeading(
                                 labels: labels,
                                 selected: _selectedLabel(session, labels),
-                                onSelected: (index) {
-                                  if (index < 0 || index >= labels.length) {
-                                    return;
-                                  }
-                                  unawaited(
-                                    ref
-                                        .read(focusControllerProvider.notifier)
-                                        .setSessionLabel(
-                                          sessionId: session.id,
-                                          label: labels[index],
-                                        ),
-                                  );
-                                },
+                                onTap: labels.isEmpty ? null : _openLabels,
                               ),
                             ],
                           ),
@@ -818,6 +846,35 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
                     ),
                   ),
                 ),
+                if (_labelsOpen && labels.isNotEmpty)
+                  CupertinoPage(
+                    key: const ValueKey('session-labels'),
+                    child: ColoredBox(
+                      color: scheme.surface,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: _SessionLabelPage(
+                          labels: labels,
+                          selectedId:
+                              labels[_selectedLabel(session, labels)].id,
+                          onBack: _closeLabels,
+                          onCreate: () => showLabelSheet(context),
+                          onSelect: (label) {
+                            HapticFeedback.selectionClick();
+                            unawaited(
+                              ref
+                                  .read(focusControllerProvider.notifier)
+                                  .setSessionLabel(
+                                    sessionId: session.id,
+                                    label: label,
+                                  ),
+                            );
+                            _closeLabels();
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
                 if (_chatOpen)
                   CupertinoPage(
                     key: const ValueKey('session-chat'),
@@ -868,24 +925,24 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
     return (elapsed / total).clamp(0.0, 1.0);
   }
 
-  /// Time already spent. A session that has not started yet stays at zero.
-  String _elapsed(FocusSession session, DateTime now) {
+  /// Time left when the session has an end. Time spent when it does not.
+  ///
+  /// A session that has not started yet shows its full length, or zero when
+  /// it has none, and stays there. [now] is already held while paused.
+  String _clock(FocusSession session, DateTime now) {
+    final endsAt = session.endsAt;
+    if (endsAt != null) {
+      final from = session.outcome == SessionOutcome.created
+          ? session.startedAt
+          : now;
+      final span = endsAt.difference(from);
+      return formatRemaining(span.isNegative ? Duration.zero : span);
+    }
     if (session.outcome == SessionOutcome.created) {
       return formatRemaining(Duration.zero);
     }
     final span = now.difference(session.startedAt);
     return formatRemaining(span.isNegative ? Duration.zero : span);
-  }
-
-  /// Length chosen for the session, as a clock. Null when none was set.
-  String? _total(FocusSession session) {
-    final endsAt = session.endsAt;
-    if (endsAt == null) return null;
-    final span = endsAt.difference(session.startedAt);
-    if (!span.isNegative && span > Duration.zero) {
-      return formatRemaining(span);
-    }
-    return null;
   }
 }
 
@@ -958,7 +1015,7 @@ class _RunningActions extends StatelessWidget {
                 disabledForegroundColor: scheme.onSurface.withValues(
                   alpha: 0.35,
                 ),
-                minimumSize: const Size.fromHeight(40),
+                minimumSize: const Size.fromHeight(48),
                 padding: compactPadding,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 textStyle: compactText,
@@ -1013,7 +1070,7 @@ class _RunningActions extends StatelessWidget {
                 disabledForegroundColor: FoquiColors.destructive.withValues(
                   alpha: 0.4,
                 ),
-                minimumSize: const Size.fromHeight(40),
+                minimumSize: const Size.fromHeight(48),
                 padding: compactPadding,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 textStyle: compactText,
@@ -1180,139 +1237,186 @@ const _labelPadLeft = 12.0;
 const _emojiSlot = 32.0;
 const _emojiGap = 10.0;
 
-/// Label and the menu for changing it.
-class _SessionHeading extends StatefulWidget {
+/// The session's label. Tapping opens the picker page in this sheet.
+class _SessionHeading extends StatelessWidget {
   const _SessionHeading({
     required this.labels,
     required this.selected,
-    required this.onSelected,
+    required this.onTap,
   });
 
   final List<FocusLabel> labels;
   final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  State<_SessionHeading> createState() => _SessionHeadingState();
-}
-
-class _SessionHeadingState extends State<_SessionHeading> {
-  var _open = false;
-  int? _pending;
-  Timer? _commit;
-
-  @override
-  void dispose() {
-    _commit?.cancel();
-    super.dispose();
-  }
-
-  void _toggle() {
-    HapticFeedback.selectionClick();
-    setState(() => _open = !_open);
-  }
-
-  void _choose(int index) {
-    HapticFeedback.selectionClick();
-    if (index == widget.selected && _pending == null) {
-      setState(() => _open = false);
-      return;
-    }
-    setState(() => _pending = index);
-    _commit?.cancel();
-    _commit = Timer(const Duration(milliseconds: 320), () {
-      if (!mounted) return;
-      widget.onSelected(index);
-      setState(() {
-        _pending = null;
-        _open = false;
-      });
-    });
-  }
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final labels = widget.labels;
     if (labels.isEmpty) return const SizedBox.shrink();
-    final selected = widget.selected.clamp(0, labels.length - 1).toInt();
-    final label = labels[selected];
+    final index = selected.clamp(0, labels.length - 1).toInt();
+    final label = labels[index];
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Tooltip(
-          message: tr('session_choose_label'),
-          child: Material(
-            color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(14),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: _toggle,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(_labelPadLeft, 8, 14, 8),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: _emojiSlot,
-                      height: _emojiSlot,
-                      child: Center(
-                        child: Text(
-                          label.emoji,
-                          style: const TextStyle(fontSize: 24, height: 1),
-                        ),
-                      ),
+    return Tooltip(
+      message: tr('session_choose_label'),
+      child: Material(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(_labelPadLeft, 8, 14, 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: _emojiSlot,
+                  height: _emojiSlot,
+                  child: Center(
+                    child: Text(
+                      label.emoji,
+                      style: const TextStyle(fontSize: 24, height: 1),
                     ),
-                    const SizedBox(width: _emojiGap),
-                    Expanded(
-                      child: Text(
-                        localizedLabelName(id: label.id, name: label.name),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.4,
-                          height: 1.1,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    AnimatedRotation(
-                      turns: _open ? 0.5 : 0,
-                      duration: kMotion,
-                      curve: kMotionCurve,
-                      child: Icon(
-                        CupertinoIcons.chevron_down,
-                        size: 16,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(width: _emojiGap),
+                Expanded(
+                  child: Text(
+                    localizedLabelName(id: label.id, name: label.name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                      height: 1.1,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  CupertinoIcons.chevron_right,
+                  size: 16,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
             ),
           ),
         ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 450),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: _open
-              ? Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: MotionIn(
-                    child: _LabelMenu(
-                      labels: labels,
-                      selected: _pending ?? selected,
-                      onChoose: _choose,
-                    ),
-                  ),
-                )
-              : const SizedBox(width: double.infinity),
+      ),
+    );
+  }
+}
+
+class _SessionLabelPage extends StatelessWidget {
+  const _SessionLabelPage({
+    required this.labels,
+    required this.selectedId,
+    required this.onBack,
+    required this.onCreate,
+    required this.onSelect,
+  });
+
+  final List<FocusLabel> labels;
+  final String selectedId;
+  final VoidCallback onBack;
+  final VoidCallback onCreate;
+  final ValueChanged<FocusLabel> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SheetHeader(
+          title: tr('session_label'),
+          onBack: onBack,
+          trailing: IconButton(
+            tooltip: tr('lists_new_label'),
+            onPressed: onCreate,
+            icon: Icon(CupertinoIcons.plus, size: 26, color: scheme.primary),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            children: [
+              Material(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < labels.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 1,
+                          thickness: 0.5,
+                          indent: 52,
+                          color: scheme.outlineVariant,
+                        ),
+                      _SessionLabelChoice(
+                        label: labels[i],
+                        selected: labels[i].id == selectedId,
+                        onTap: () => onSelect(labels[i]),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ],
+    );
+  }
+}
+
+class _SessionLabelChoice extends StatelessWidget {
+  const _SessionLabelChoice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final FocusLabel label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Row(
+          children: [
+            Icon(
+              selected
+                  ? CupertinoIcons.checkmark_circle_fill
+                  : CupertinoIcons.circle,
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 14),
+            Text(label.emoji, style: const TextStyle(fontSize: 20, height: 1)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                localizedLabelName(id: label.id, name: label.name),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1359,129 +1463,25 @@ class _StatusLine extends StatelessWidget {
   }
 }
 
-class _LabelMenu extends StatelessWidget {
-  const _LabelMenu({
-    required this.labels,
-    required this.selected,
-    required this.onChoose,
-  });
+class _SessionClock extends StatelessWidget {
+  const _SessionClock({required this.time});
 
-  final List<FocusLabel> labels;
-  final int selected;
-  final ValueChanged<int> onChoose;
+  final String time;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final nameStyle = theme.textTheme.titleSmall?.copyWith(
-      fontWeight: FontWeight.w600,
-    );
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 240),
-      child: Material(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(14),
-        clipBehavior: Clip.antiAlias,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < labels.length; i++)
-                InkWell(
-                  onTap: () => onChoose(i),
-                  child: AnimatedContainer(
-                    duration: kMotion,
-                    curve: kMotionCurve,
-                    color: theme.colorScheme.primary.withValues(
-                      alpha: i == selected ? 0.16 : 0,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        _labelPadLeft,
-                        12,
-                        14,
-                        12,
-                      ),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: _emojiSlot,
-                            child: Text(
-                              labels[i].emoji,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 20, height: 1),
-                            ),
-                          ),
-                          const SizedBox(width: _emojiGap),
-                          Expanded(
-                            child: Text(
-                              localizedLabelName(
-                                id: labels[i].id,
-                                name: labels[i].name,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: nameStyle,
-                            ),
-                          ),
-                          if (i == selected)
-                            Icon(
-                              CupertinoIcons.checkmark,
-                              size: 16,
-                              color: theme.colorScheme.primary,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+    return Text(
+      time,
+      key: const Key('session-clock'),
+      style: theme.textTheme.headlineMedium?.copyWith(
+        fontSize: 34,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -1,
+        height: 1,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: theme.colorScheme.onSurface,
       ),
-    );
-  }
-}
-
-class _ElapsedClock extends StatelessWidget {
-  const _ElapsedClock({required this.elapsed, required this.total});
-
-  final String elapsed;
-  final String? total;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    const figures = [FontFeature.tabularFigures()];
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(
-          elapsed,
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontSize: 34,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -1,
-            height: 1,
-            fontFeatures: figures,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        if (total != null)
-          Text(
-            ' / $total',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontSize: 18,
-              fontWeight: FontWeight.w500,
-              letterSpacing: -0.3,
-              height: 1,
-              fontFeatures: figures,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-      ],
     );
   }
 }

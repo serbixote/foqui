@@ -17,6 +17,7 @@ import 'package:foqui/repositories/invite.dart';
 import 'package:foqui/screens/block_lists_screen.dart';
 import 'package:foqui/screens/home_screen.dart';
 import 'package:foqui/services/focus_shield_bridge.dart';
+import 'package:foqui/services/notification_permission.dart';
 import 'package:foqui/widgets/screen_header.dart';
 import 'package:foqui/state/auth.dart';
 import 'package:foqui/state/focus_controller.dart';
@@ -44,6 +45,27 @@ class _PendingAuthorization extends AuthorizationNotifier {
   @override
   Future<FamilyControlsAuthorization> build() async {
     return FamilyControlsAuthorization.notDetermined;
+  }
+}
+
+class _GrantedAuthorization extends AuthorizationNotifier {
+  @override
+  Future<FamilyControlsAuthorization> build() async {
+    return FamilyControlsAuthorization.approved;
+  }
+}
+
+class _PendingNotifications extends NotificationPermissionNotifier {
+  @override
+  Future<NotificationPermission> build() async {
+    return NotificationPermission.notDetermined;
+  }
+}
+
+class _DeniedNotifications extends NotificationPermissionNotifier {
+  @override
+  Future<NotificationPermission> build() async {
+    return NotificationPermission.denied;
   }
 }
 
@@ -258,6 +280,81 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+    'starting without notifications explains why a session will not begin',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authProvider.overrideWith(LoggedInAuthNotifier.new),
+            focusRepositoryProvider.overrideWithValue(MemoryFocusRepository()),
+            authorizationProvider.overrideWith(_GrantedAuthorization.new),
+            notificationPermissionProvider.overrideWith(
+              _PendingNotifications.new,
+            ),
+          ],
+          child: const FoquiApp(),
+        ),
+      );
+      await settleApp(tester);
+
+      expect(
+        find.textContaining("Foqui won't work without notifications."),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(FilledButton, 'Open Settings'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byTooltip('Start Focus'));
+      await pumpTransitions(tester);
+
+      expect(find.text('Duration'), findsNothing);
+      expect(find.text('Allow notifications'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Open Settings'), findsWidgets);
+      expect(
+        find.textContaining('notifications are the only way that happens.'),
+        findsOneWidget,
+      );
+      expect(find.text('You hear when a timed session ends.'), findsNothing);
+    },
+  );
+
+  testWidgets('denied notifications point home at Settings', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(LoggedInAuthNotifier.new),
+          focusRepositoryProvider.overrideWithValue(MemoryFocusRepository()),
+          authorizationProvider.overrideWith(_GrantedAuthorization.new),
+          notificationPermissionProvider.overrideWith(_DeniedNotifications.new),
+        ],
+        child: const FoquiApp(),
+      ),
+    );
+    await settleApp(tester);
+
+    expect(
+      find.textContaining('Foqui won\'t work while notifications are off.'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(FilledButton, 'Open Settings'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Start Focus'));
+    await pumpTransitions(tester);
+
+    expect(find.text('Duration'), findsNothing);
+    expect(find.text('Notifications are off'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Open Settings'), findsWidgets);
   });
 
   testWidgets('block lists are separate cards and one can be the default', (
@@ -976,8 +1073,8 @@ void main() {
     expect(find.text('Not started'), findsOneWidget);
     expect(find.text('Focus Time'), findsOneWidget);
     expect(find.text('Share'), findsOneWidget);
-    expect(find.text('00:00'), findsOneWidget);
-    expect(find.textContaining('25:00'), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
+    expect(find.text('00:00'), findsNothing);
     expect(find.widgetWithText(FilledButton, 'Start'), findsOneWidget);
     expect(repository.sessions, hasLength(1));
     expect(repository.sessions.single.outcome, SessionOutcome.created);
@@ -986,8 +1083,8 @@ void main() {
     expect(repository.sessions.single.endsAt, isNotNull);
 
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('00:00'), findsOneWidget);
-    expect(find.textContaining('25:00'), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
+    expect(find.text('00:00'), findsNothing);
   });
 
   testWidgets('start session from the sheet begins it', (tester) async {
@@ -1242,8 +1339,15 @@ void main() {
     final ratio = _progressRatio(tester);
     expect(ratio, greaterThan(0.45));
     expect(ratio, lessThan(0.55));
-    expect(find.textContaining('10:00'), findsOneWidget);
-    expect(find.textContaining('20:00'), findsOneWidget);
+    final clock = tester.widget<Text>(find.byKey(const Key('session-clock')));
+    final parts = clock.data!.split(':');
+    final left = Duration(
+      minutes: int.parse(parts[0]),
+      seconds: int.parse(parts[1]),
+    );
+    expect(left, greaterThan(const Duration(minutes: 9, seconds: 30)));
+    expect(left, lessThanOrEqualTo(const Duration(minutes: 10)));
+    expect(find.textContaining('20:00'), findsNothing);
   });
 
   testWidgets('a session that just started has an empty live bar', (
@@ -1699,11 +1803,7 @@ void main() {
     expect(find.byTooltip('Share'), findsOneWidget);
     expect(find.byIcon(CupertinoIcons.person_fill), findsOneWidget);
     expect(find.text('Focus Time'), findsOneWidget);
-    expect(
-      find.byIcon(CupertinoIcons.chevron_down).evaluate().length +
-          find.byIcon(CupertinoIcons.chevron_up).evaluate().length,
-      1,
-    );
+    expect(find.byIcon(CupertinoIcons.chevron_right), findsOneWidget);
     final status = find.text('In progress').evaluate().isNotEmpty
         ? find.text('In progress')
         : find.text('Paused');
@@ -1739,6 +1839,7 @@ void main() {
 
     await tester.tap(find.text('Deep work'));
     await pumpTransitions(tester);
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Deep work'), findsOneWidget);
     expect(find.text('Focus Time'), findsNothing);
     expect(repository.sessions.single.labelId, 'deep-work');
@@ -1981,10 +2082,6 @@ void main() {
     await tester.tap(find.byTooltip('Start Focus'));
     await pumpTransitions(tester);
     expect(find.text('Chat'), findsOneWidget);
-    expect(
-      find.text('Messages with the people in this session'),
-      findsOneWidget,
-    );
     expect(
       tester.widget<CupertinoSwitch>(find.byType(CupertinoSwitch)).value,
       isFalse,

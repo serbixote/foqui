@@ -15,5 +15,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "FocusShieldPlugin") {
       FocusShieldPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "FocusLiveActivityPlugin") {
+      FocusLiveActivityPlugin.register(with: registrar)
+    }
   }
 }

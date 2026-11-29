@@ -15,6 +15,7 @@ import '../repositories/focus.dart';
 import '../repositories/invite.dart';
 import '../services/focus_repository.dart';
 import '../services/focus_shield_bridge.dart';
+import '../services/session_signals.dart';
 import 'auth.dart';
 import 'profile.dart';
 
@@ -148,6 +149,7 @@ class FocusController extends Notifier<FocusState> {
   bool _settling = false;
   var _generation = 0;
   var _syncedShields = false;
+  var _signaled = false;
   final Set<String> _nameLoads = {};
 
   @override
@@ -170,9 +172,11 @@ class FocusController extends Notifier<FocusState> {
     final initial = _project(repository, commitSettled: repository.hasLoaded);
     if (repository.hasLoaded) {
       _syncedShields = true;
+      _signaled = true;
       final now = DateTime.now();
       unawaited(_syncShields(bridge, initial.sessions, now));
       unawaited(_loadApplicationNames(bridge, initial.lists));
+      unawaited(_syncSessionSignals(initial));
     }
     if (!bridge.storesSelections) {
       unawaited(_persistDefaultList(initial.lists));
@@ -217,6 +221,7 @@ class FocusController extends Notifier<FocusState> {
   void _hydrate(FocusRepository repository, FocusShieldBridge bridge) {
     if (!ref.mounted) return;
     final previous = state.activeSession;
+    final previousForeground = state.foregroundSession;
     final next = _project(repository, commitSettled: true);
     state = next.copyWith(
       durationMinutes: state.durationMinutes,
@@ -235,6 +240,12 @@ class FocusController extends Notifier<FocusState> {
     if (!_syncedShields || activeChanged) {
       _syncedShields = true;
       unawaited(_syncShields(bridge, state.sessions, DateTime.now()));
+    }
+    if (repository.hasLoaded &&
+        (!_signaled ||
+            _signalsDrifted(previousForeground, state.foregroundSession))) {
+      _signaled = true;
+      unawaited(_syncSessionSignals());
     }
     unawaited(_loadApplicationNames(bridge, state.lists));
   }
@@ -638,6 +649,7 @@ class FocusController extends Notifier<FocusState> {
     ]);
     state = state.copyWith(sessions: sessions, durationMinutes: length);
     await ref.read(focusRepositoryProvider).writeSessions(sessions);
+    await _syncSessionSignals();
   }
 
   Future<void> _startCreated(String sessionId) async {
@@ -684,6 +696,7 @@ class FocusController extends Notifier<FocusState> {
     ];
     state = state.copyWith(sessions: sessions, durationMinutes: length);
     await ref.read(focusRepositoryProvider).writeSessions(sessions);
+    await _syncSessionSignals();
     await _activateShared(
       sharedHost: existing.sharedHost,
       sharedSessionId: existing.sharedSessionId,
@@ -960,6 +973,7 @@ class FocusController extends Notifier<FocusState> {
           ];
     state = state.copyWith(sessions: sessions);
     await ref.read(focusRepositoryProvider).writeSessions(sessions);
+    await _syncSessionSignals();
     return true;
   }
 
@@ -1040,6 +1054,7 @@ class FocusController extends Notifier<FocusState> {
     ];
     state = state.copyWith(sessions: sessions);
     await ref.read(focusRepositoryProvider).writeSessions(sessions);
+    await _syncSessionSignals();
   }
 
   /// Asks the other members to pause. This phone keeps going until they do.
@@ -1110,6 +1125,7 @@ class FocusController extends Notifier<FocusState> {
     ];
     state = state.copyWith(sessions: sessions);
     await ref.read(focusRepositoryProvider).writeSessions(sessions);
+    await _syncSessionSignals();
     await _clearSharedPause(paused.sharedSessionId);
   }
 
@@ -1203,6 +1219,41 @@ class FocusController extends Notifier<FocusState> {
     state = state.copyWith(sessions: sessions);
     await ref.read(focusRepositoryProvider).writeSessions(sessions);
     if (endRoom) await _markSharedEnded(session);
+    final naturally = outcome == SessionOutcome.completed;
+    await _showCue(
+      closedCue(
+        session: session,
+        labels: state.labels,
+        keepAlert: naturally && session.endsAt != null,
+        finished: naturally,
+      ),
+    );
+  }
+
+  bool _signalsDrifted(FocusSession? previous, FocusSession? next) {
+    return previous?.id != next?.id ||
+        previous?.outcome != next?.outcome ||
+        previous?.endsAt != next?.endsAt ||
+        previous?.pausedAt != next?.pausedAt;
+  }
+
+  Future<void> _syncSessionSignals([FocusState? projected]) {
+    final current = projected ?? state;
+    return _showCue(
+      cueForForeground(
+        session: current.foregroundSession,
+        labels: current.labels,
+        now: DateTime.now(),
+      ),
+    );
+  }
+
+  Future<void> _showCue(SessionCue cue) async {
+    try {
+      await ref.read(sessionSignalsProvider).apply(cue);
+    } catch (error, stack) {
+      debugPrint('Could not update the session signals: $error\n$stack');
+    }
   }
 
   Future<void> _clearSharedPause(String? sharedSessionId) async {

@@ -49,6 +49,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSFamilyControlsUsageDescription</key>
 	<string>Foqui uses Screen Time to shield the apps you choose while a focus session is running.</string>
 	<key>UIApplicationSceneManifest</key>

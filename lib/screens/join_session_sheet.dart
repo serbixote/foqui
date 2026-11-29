@@ -13,6 +13,7 @@ import '../services/focus_shield_bridge.dart';
 import '../state/focus_controller.dart';
 import '../state/profile.dart';
 import '../theme/app_theme.dart';
+import '../widgets/session_bar_button.dart';
 import '../widgets/sheet_header.dart';
 import 'screen_time_sheet.dart';
 
@@ -226,6 +227,8 @@ class _JoinSessionSheetState extends ConsumerState<JoinSessionSheet> {
     final invite = _invite;
     final listId = _listId;
     if (invite == null || listId == null || _busy) return;
+    if (!await focusPermissionsReady(context, ref)) return;
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final started = await ref

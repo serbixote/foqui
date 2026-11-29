@@ -28,6 +28,12 @@
 		F0C41B0000000000000000C4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F0C41B000000000000000005 /* Assets.xcassets */; };
 		F0C41C0000000000000000B0 /* FocusShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F0C41C000000000000000001 /* FocusShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F0C41C0000000000000000B1 /* FocusShieldActionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C41C000000000000000002 /* FocusShieldActionExtension.swift */; };
+		F0C41D0000000000000000B0 /* FocusLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F0C41D000000000000000001 /* FocusLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F0C41D0000000000000000B1 /* FocusSessionLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C41D000000000000000002 /* FocusSessionLiveActivity.swift */; };
+		F0C41D0000000000000000B2 /* FocusSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C41D000000000000000005 /* FocusSessionAttributes.swift */; };
+		F0C41D0000000000000000C1 /* FocusSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C41D000000000000000005 /* FocusSessionAttributes.swift */; };
+		F0C41D0000000000000000C2 /* FocusLiveActivityPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C41D000000000000000006 /* FocusLiveActivityPlugin.swift */; };
+		F0C41D0000000000000000C4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F0C41D000000000000000008 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -59,6 +65,13 @@
 			remoteGlobalIDString = F0C41C0000000000000000B5;
 			remoteInfo = FocusShieldAction;
 		};
+		F0C41D0000000000000000B3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F0C41D0000000000000000B5;
+			remoteInfo = FocusLiveActivity;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -81,6 +94,7 @@
 				F0C41A0000000000000000B0 /* FocusActivityMonitor.appex in Embed Foundation Extensions */,
 				F0C41B0000000000000000B0 /* FocusShieldConfiguration.appex in Embed Foundation Extensions */,
 				F0C41C0000000000000000B0 /* FocusShieldAction.appex in Embed Foundation Extensions */,
+				F0C41D0000000000000000B0 /* FocusLiveActivity.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -127,6 +141,13 @@
 		F0C41C000000000000000002 /* FocusShieldActionExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusShieldActionExtension.swift; sourceTree = "<group>"; };
 		F0C41C000000000000000003 /* FocusShieldAction.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FocusShieldAction.entitlements; sourceTree = "<group>"; };
 		F0C41C000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F0C41D000000000000000001 /* FocusLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FocusLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0C41D000000000000000002 /* FocusSessionLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSessionLiveActivity.swift; sourceTree = "<group>"; };
+		F0C41D000000000000000003 /* FocusLiveActivity.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FocusLiveActivity.entitlements; sourceTree = "<group>"; };
+		F0C41D000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F0C41D000000000000000005 /* FocusSessionAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSessionAttributes.swift; sourceTree = "<group>"; };
+		F0C41D000000000000000006 /* FocusLiveActivityPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLiveActivityPlugin.swift; sourceTree = "<group>"; };
+		F0C41D000000000000000008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -153,6 +174,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F0C41C0000000000000000B6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0C41D0000000000000000B6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -190,6 +218,7 @@
 				F0C41A0000000000000000BA /* FocusActivityMonitor */,
 				F0C41B0000000000000000BA /* FocusShieldConfiguration */,
 				F0C41C0000000000000000BA /* FocusShieldAction */,
+				F0C41D0000000000000000BA /* FocusLiveActivity */,
 				F0C41A0000000000000000BF /* Shared */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
@@ -204,6 +233,7 @@
 				F0C41A000000000000000001 /* FocusActivityMonitor.appex */,
 				F0C41B000000000000000001 /* FocusShieldConfiguration.appex */,
 				F0C41C000000000000000001 /* FocusShieldAction.appex */,
+				F0C41D000000000000000001 /* FocusLiveActivity.appex */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 			);
 			name = Products;
@@ -221,6 +251,7 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				F0C41A000000000000000005 /* FocusShieldPlugin.swift */,
+				F0C41D000000000000000006 /* FocusLiveActivityPlugin.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				F0C41A000000000000000006 /* Runner.entitlements */,
@@ -259,10 +290,22 @@
 			path = FocusShieldAction;
 			sourceTree = "<group>";
 		};
+		F0C41D0000000000000000BA /* FocusLiveActivity */ = {
+			isa = PBXGroup;
+			children = (
+				F0C41D000000000000000002 /* FocusSessionLiveActivity.swift */,
+				F0C41D000000000000000008 /* Assets.xcassets */,
+				F0C41D000000000000000003 /* FocusLiveActivity.entitlements */,
+				F0C41D000000000000000004 /* Info.plist */,
+			);
+			path = FocusLiveActivity;
+			sourceTree = "<group>";
+		};
 		F0C41A0000000000000000BF /* Shared */ = {
 			isa = PBXGroup;
 			children = (
 				F0C41A000000000000000007 /* FocusShieldStore.swift */,
+				F0C41D000000000000000005 /* FocusSessionAttributes.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -305,6 +348,7 @@
 				F0C41A0000000000000000B4 /* PBXTargetDependency */,
 				F0C41B0000000000000000B4 /* PBXTargetDependency */,
 				F0C41C0000000000000000B4 /* PBXTargetDependency */,
+				F0C41D0000000000000000B4 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -364,6 +408,23 @@
 			productReference = F0C41C000000000000000001 /* FocusShieldAction.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		F0C41D0000000000000000B5 /* FocusLiveActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F0C41D0000000000000000BE /* Build configuration list for PBXNativeTarget "FocusLiveActivity" */;
+			buildPhases = (
+				F0C41D0000000000000000B7 /* Sources */,
+				F0C41D0000000000000000B6 /* Frameworks */,
+				F0C41D0000000000000000B8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FocusLiveActivity;
+			productName = FocusLiveActivity;
+			productReference = F0C41D000000000000000001 /* FocusLiveActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -389,6 +450,9 @@
 						CreatedOnToolsVersion = 15.0;
 					};
 					F0C41C0000000000000000B5 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					F0C41D0000000000000000B5 = {
 						CreatedOnToolsVersion = 15.0;
 					};
 				};
@@ -417,6 +481,7 @@
 				F0C41A0000000000000000B5 /* FocusActivityMonitor */,
 				F0C41B0000000000000000B5 /* FocusShieldConfiguration */,
 				F0C41C0000000000000000B5 /* FocusShieldAction */,
+				F0C41D0000000000000000B5 /* FocusLiveActivity */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 			);
 		};
@@ -455,6 +520,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				F0C41B0000000000000000C4 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0C41D0000000000000000B8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0C41D0000000000000000C4 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -509,7 +582,9 @@
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				F0C41A0000000000000000B2 /* FocusShieldPlugin.swift in Sources */,
+				F0C41D0000000000000000C2 /* FocusLiveActivityPlugin.swift in Sources */,
 				F0C41A0000000000000000C1 /* FocusShieldStore.swift in Sources */,
+				F0C41D0000000000000000C1 /* FocusSessionAttributes.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);
@@ -540,6 +615,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F0C41D0000000000000000B7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0C41D0000000000000000B1 /* FocusSessionLiveActivity.swift in Sources */,
+				F0C41D0000000000000000B2 /* FocusSessionAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -562,6 +646,11 @@
 			isa = PBXTargetDependency;
 			target = F0C41C0000000000000000B5 /* FocusShieldAction */;
 			targetProxy = F0C41C0000000000000000B3 /* PBXContainerItemProxy */;
+		};
+		F0C41D0000000000000000B4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F0C41D0000000000000000B5 /* FocusLiveActivity */;
+			targetProxy = F0C41D0000000000000000B3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1132,6 +1221,89 @@
 			};
 			name = Profile;
 		};
+		F0C41D0000000000000000BB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusLiveActivity/FocusLiveActivity.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = PPKD4UG65K;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusLiveActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = foqui.theboringbuilders.xyz.FocusLiveActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F0C41D0000000000000000BC /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusLiveActivity/FocusLiveActivity.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = PPKD4UG65K;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusLiveActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = foqui.theboringbuilders.xyz.FocusLiveActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F0C41D0000000000000000BD /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusLiveActivity/FocusLiveActivity.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = PPKD4UG65K;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FocusLiveActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = foqui.theboringbuilders.xyz.FocusLiveActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1191,6 +1363,16 @@
 				F0C41C0000000000000000BB /* Debug */,
 				F0C41C0000000000000000BC /* Release */,
 				F0C41C0000000000000000BD /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F0C41D0000000000000000BE /* Build configuration list for PBXNativeTarget "FocusLiveActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F0C41D0000000000000000BB /* Debug */,
+				F0C41D0000000000000000BC /* Release */,
+				F0C41D0000000000000000BD /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

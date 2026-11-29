@@ -7,6 +7,7 @@ import '../models/block_list.dart';
 import '../models/focus_label.dart';
 import '../models/focus_session.dart';
 import '../services/focus_shield_bridge.dart';
+import '../services/notification_permission.dart';
 import '../state/auth.dart';
 import '../state/focus_controller.dart';
 import '../theme/app_theme.dart';
@@ -51,6 +52,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !mounted) return;
     ref.read(authorizationProvider.notifier).refresh();
+    ref.read(notificationPermissionProvider.notifier).refresh();
     finishSessionIfDue(ref);
   }
 
@@ -122,20 +124,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           duration: kMotion,
           curve: kMotionCurve,
           alignment: Alignment.topCenter,
-          child: authorization.when(
-            data: (status) => status.isAuthorized
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.only(top: 20),
-                    child: _PermissionBanner(status: status),
-                  ),
-            loading: () => const SizedBox.shrink(),
-            error: (_, _) => const Padding(
-              padding: EdgeInsets.only(top: 20),
-              child: _PermissionBanner(
-                status: FamilyControlsAuthorization.unknown,
-              ),
-            ),
+          child: _PermissionNotices(
+            authorization: authorization,
+            notifications: ref.watch(notificationPermissionProvider),
           ),
         ),
       ],
@@ -313,6 +304,58 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
+class _PermissionNotices extends StatelessWidget {
+  const _PermissionNotices({
+    required this.authorization,
+    required this.notifications,
+  });
+
+  final AsyncValue<FamilyControlsAuthorization> authorization;
+  final AsyncValue<NotificationPermission> notifications;
+
+  @override
+  Widget build(BuildContext context) {
+    final screenTime = _screenTimeNotice(authorization);
+    final alerts = _notificationNotice(notifications);
+    if (screenTime == null && alerts == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (screenTime != null)
+          Padding(padding: const EdgeInsets.only(top: 20), child: screenTime),
+        if (alerts != null)
+          Padding(padding: const EdgeInsets.only(top: 20), child: alerts),
+      ],
+    );
+  }
+}
+
+Widget? _screenTimeNotice(
+  AsyncValue<FamilyControlsAuthorization> authorization,
+) {
+  return authorization.when(
+    data: (status) =>
+        status.isAuthorized ? null : _PermissionBanner(status: status),
+    loading: () => null,
+    error: (_, _) =>
+        const _PermissionBanner(status: FamilyControlsAuthorization.unknown),
+  );
+}
+
+Widget? _notificationNotice(AsyncValue<NotificationPermission> notifications) {
+  return notifications.when(
+    data: (status) {
+      if (status.isGranted || status == NotificationPermission.unavailable) {
+        return null;
+      }
+      return _NotificationBanner(status: status);
+    },
+    loading: () => null,
+    error: (_, _) =>
+        const _NotificationBanner(status: NotificationPermission.unknown),
+  );
+}
+
 class _PermissionBanner extends ConsumerWidget {
   const _PermissionBanner({required this.status});
 
@@ -320,8 +363,6 @@ class _PermissionBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final unavailable = status == FamilyControlsAuthorization.unavailable;
     final denied = status == FamilyControlsAuthorization.denied;
     final android = blocksWithAccessibility;
@@ -352,13 +393,99 @@ class _PermissionBanner extends ConsumerWidget {
                 tr('home_screen_time_needed'),
               ),
     };
-    final action = denied
+    final action = unavailable
+        ? null
+        : denied
         ? tr('home_open_settings')
         : status == FamilyControlsAuthorization.unknown
         ? tr('screen_time_try_again')
         : android
         ? tr('android_home_allow')
         : tr('home_allow_screen_time');
+
+    return _PermissionCard(
+      icon: CupertinoIcons.lock_fill,
+      title: android ? tr('android_home_title') : tr('home_screen_time'),
+      lead: lead,
+      detail: detail,
+      action: action,
+      onPressed: action == null
+          ? null
+          : () async {
+              if (denied) {
+                await ref.read(focusShieldBridgeProvider).openSystemSettings();
+                return;
+              }
+              await ref.read(authorizationProvider.notifier).request();
+            },
+    );
+  }
+}
+
+class _NotificationBanner extends ConsumerWidget {
+  const _NotificationBanner({required this.status});
+
+  final NotificationPermission status;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (lead, detail) = switch (status) {
+      NotificationPermission.denied => (
+        tr('home_notifications_denied_lead'),
+        tr('home_notifications_denied'),
+      ),
+      NotificationPermission.unknown => (
+        tr('home_notifications_unknown_lead'),
+        tr('home_notifications_unknown'),
+      ),
+      _ => (
+        tr('home_notifications_needed_lead'),
+        tr('home_notifications_needed'),
+      ),
+    };
+    final retry = status == NotificationPermission.unknown;
+    final action = retry
+        ? tr('screen_time_try_again')
+        : tr('home_open_settings');
+
+    return _PermissionCard(
+      icon: CupertinoIcons.bell_fill,
+      title: tr('home_notifications'),
+      lead: lead,
+      detail: detail,
+      action: action,
+      onPressed: () async {
+        if (retry) {
+          await ref.read(notificationPermissionProvider.notifier).request();
+          return;
+        }
+        await ref.read(notificationAccessProvider).openSettings();
+      },
+    );
+  }
+}
+
+class _PermissionCard extends StatelessWidget {
+  const _PermissionCard({
+    required this.icon,
+    required this.title,
+    required this.lead,
+    required this.detail,
+    required this.action,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String title;
+  final String lead;
+  final String detail;
+  final String? action;
+  final Future<void> Function()? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -377,16 +504,12 @@ class _PermissionBanner extends ConsumerWidget {
                     color: FoquiColors.destructive.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
-                    CupertinoIcons.lock_fill,
-                    size: 16,
-                    color: FoquiColors.destructive,
-                  ),
+                  child: Icon(icon, size: 16, color: FoquiColors.destructive),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    android ? tr('android_home_title') : tr('home_screen_time'),
+                    title,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -413,22 +536,14 @@ class _PermissionBanner extends ConsumerWidget {
                 ],
               ),
             ),
-            if (!unavailable) ...[
+            if (action != null) ...[
               const SizedBox(height: 14),
               FilledButton(
-                onPressed: () async {
-                  if (denied) {
-                    await ref
-                        .read(focusShieldBridgeProvider)
-                        .openSystemSettings();
-                    return;
-                  }
-                  await ref.read(authorizationProvider.notifier).request();
-                },
+                onPressed: onPressed,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
                 ),
-                child: Text(action),
+                child: Text(action!),
               ),
             ],
           ],

@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/tr.dart';
 import '../models/focus_session.dart';
+import '../screens/notifications_sheet.dart';
 import '../screens/screen_time_sheet.dart';
 import '../screens/start_session_sheet.dart';
+import '../services/notification_permission.dart';
 import '../services/focus_shield_bridge.dart';
 import '../state/focus_controller.dart';
 import 'floating_chrome.dart';
@@ -155,6 +157,15 @@ class _SessionBarButtonState extends ConsumerState<SessionBarButton>
   }
 }
 
+/// Screen Time and notifications both have to be allowed before a session
+/// can be set up. Unavailable still opens the session sheet: the simulator
+/// has no Screen Time, and some hosts have no notification prompt.
+Future<bool> focusPermissionsReady(BuildContext context, WidgetRef ref) async {
+  if (!await _screenTimeReady(context, ref)) return false;
+  if (!context.mounted) return false;
+  return _notificationsReady(context, ref);
+}
+
 /// Screen Time has to be allowed before a session can be set up.
 /// Unavailable covers the simulator, which still opens the session sheet.
 Future<bool> _screenTimeReady(BuildContext context, WidgetRef ref) async {
@@ -172,6 +183,22 @@ Future<bool> _screenTimeReady(BuildContext context, WidgetRef ref) async {
   return showScreenTimeSheet(context);
 }
 
+/// Notifications have to be allowed before a session can start.
+/// Unavailable covers a host with no notification prompt.
+Future<bool> _notificationsReady(BuildContext context, WidgetRef ref) async {
+  var status = NotificationPermission.unknown;
+  try {
+    status = await ref.read(notificationPermissionProvider.future);
+  } catch (_) {
+    status = NotificationPermission.unknown;
+  }
+  if (!context.mounted) return false;
+  if (status.isGranted || status == NotificationPermission.unavailable) {
+    return true;
+  }
+  return showNotificationsSheet(context);
+}
+
 /// Opens the session sheet, then starts or creates what was chosen.
 ///
 /// [onCommit] runs once a choice is confirmed, before the session is saved,
@@ -181,7 +208,7 @@ Future<void> beginFocusSession(
   WidgetRef ref, {
   VoidCallback? onCommit,
 }) async {
-  if (!await _screenTimeReady(context, ref)) return;
+  if (!await focusPermissionsReady(context, ref)) return;
   if (!context.mounted) return;
   final choice = await showStartSessionSheet(context);
   if (choice == null || !context.mounted) return;
