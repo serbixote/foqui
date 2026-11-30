@@ -119,9 +119,15 @@ void main() {
     expect(restored.inviteCode, session.inviteCode);
     expect(restored.sharedHost, isTrue);
     expect(restored.chatEnabled, isFalse);
+    expect(restored.restrictive, isFalse);
     expect(
       FocusSession.fromJson(session.copyWith(chatEnabled: true).toJson())
           .chatEnabled,
+      isTrue,
+    );
+    expect(
+      FocusSession.fromJson(session.copyWith(restrictive: true).toJson())
+          .isRestrictive,
       isTrue,
     );
     expect(sharedDurationMinutes(session), 25);

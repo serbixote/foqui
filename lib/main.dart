@@ -100,8 +100,12 @@ class FoquiRoot extends ConsumerWidget {
 
 void _onAuthChanged(WidgetRef ref, Auth? previous, Auth next) {
   if (previous?.isLoggedIn == true && !next.isLoggedIn) {
-    final bridge = ref.read(focusShieldBridgeProvider);
-    unawaited(bridge.stopSession());
+    final retain = ref
+        .read(focusControllerProvider.notifier)
+        .claimShieldRetention();
+    if (!retain) {
+      unawaited(ref.read(focusShieldBridgeProvider).stopSession());
+    }
   }
   if (!next.isLoggedIn || previous?.userId == next.userId) return;
 

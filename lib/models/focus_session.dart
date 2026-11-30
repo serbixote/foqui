@@ -19,6 +19,7 @@ class FocusSession {
     this.inviteCode,
     this.sharedHost = false,
     this.chatEnabled = false,
+    this.restrictive = false,
   });
 
   final String id;
@@ -49,7 +50,15 @@ class FocusSession {
   /// Chosen on the new-session sheet. Copied onto the room when it is shared.
   final bool chatEnabled;
 
+  /// Chosen on the new-session sheet. The session cannot be stopped early.
+  ///
+  /// Only a session with [endsAt] can lock. An open-ended one ignores this.
+  final bool restrictive;
+
   bool get hasLabel => labelId != null;
+
+  /// True when this session must run until [endsAt]. Pause still works.
+  bool get isRestrictive => restrictive && endsAt != null;
 
   bool isRunningAt(DateTime now) {
     if (outcome != SessionOutcome.active) return false;
@@ -91,6 +100,7 @@ class FocusSession {
     String? inviteCode,
     bool? sharedHost,
     bool? chatEnabled,
+    bool? restrictive,
   }) {
     return FocusSession(
       id: id,
@@ -108,6 +118,7 @@ class FocusSession {
       inviteCode: inviteCode ?? this.inviteCode,
       sharedHost: sharedHost ?? this.sharedHost,
       chatEnabled: chatEnabled ?? this.chatEnabled,
+      restrictive: restrictive ?? this.restrictive,
     );
   }
 
@@ -126,6 +137,7 @@ class FocusSession {
       'inviteCode': inviteCode,
       'sharedHost': sharedHost,
       'chatEnabled': chatEnabled,
+      'restrictive': restrictive,
     };
   }
 
@@ -150,6 +162,7 @@ class FocusSession {
       inviteCode: json['inviteCode'] as String?,
       sharedHost: json['sharedHost'] == true,
       chatEnabled: json['chatEnabled'] == true,
+      restrictive: json['restrictive'] == true,
     );
   }
 }
@@ -219,12 +232,34 @@ bool sessionMeetsRecordedLength(FocusSession session, DateTime now) {
 ///
 /// Stopping stays unavailable until the session has run for
 /// [minimumRecordedLength]. Time spent paused does not count.
+/// A restrictive session cannot be stopped at all. It finishes when its
+/// timer ends. Pause still follows [canPauseSession].
 bool canStopSession(FocusSession session, DateTime now) {
   if (session.outcome != SessionOutcome.active &&
       session.outcome != SessionOutcome.paused) {
     return false;
   }
+  if (session.isRestrictive) return false;
   return sessionMeetsRecordedLength(session, now);
+}
+
+/// True when restrictive mode still refuses an early stop.
+///
+/// A pause does not finish the session. Resuming gives the remaining time
+/// back, so a paused restrictive session stays locked even if the old end
+/// is already in the past.
+bool blocksEarlyStop(FocusSession session, DateTime now) {
+  if (!session.isRestrictive) return false;
+  switch (session.outcome) {
+    case SessionOutcome.active:
+      return session.endsAt!.isAfter(now);
+    case SessionOutcome.paused:
+      return true;
+    case SessionOutcome.created:
+    case SessionOutcome.completed:
+    case SessionOutcome.endedEarly:
+      return false;
+  }
 }
 
 /// True when the user may pause [session].

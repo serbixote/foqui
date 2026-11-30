@@ -221,6 +221,7 @@ Future<void> beginFocusSession(
         minutes: choice.minutes,
         label: choice.label,
         chatEnabled: choice.chatEnabled,
+        restrictive: choice.restrictive,
       );
     } else {
       await controller.startSession(
@@ -228,6 +229,7 @@ Future<void> beginFocusSession(
         minutes: choice.minutes,
         label: choice.label,
         chatEnabled: choice.chatEnabled,
+        restrictive: choice.restrictive,
       );
     }
     HapticFeedback.mediumImpact();

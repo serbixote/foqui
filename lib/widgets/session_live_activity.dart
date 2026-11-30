@@ -399,6 +399,10 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
   }
 
   Future<void> _leave(FocusSession session) async {
+    if (session.isRestrictive) {
+      await showRestrictiveStopSheet(context);
+      return;
+    }
     if (!canStopSession(session, DateTime.now())) {
       await showStopWaitSheet(context);
       return;
@@ -497,6 +501,10 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
 
   Future<void> _end() async {
     final session = ref.read(focusControllerProvider).foregroundSession;
+    if (session != null && session.isRestrictive) {
+      await showRestrictiveStopSheet(context);
+      return;
+    }
     if (session != null && !canStopSession(session, DateTime.now())) {
       await showStopWaitSheet(context);
       return;
@@ -613,6 +621,11 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
     }
 
     final chatOn = session.chatEnabled || shared?.chatEnabled == true;
+    final stopTooltip = session.isRestrictive
+        ? tr('session_stop_restrictive')
+        : canStopSession(session, now)
+        ? (group ? tr('session_leave_action') : tr('end_confirm'))
+        : tr('session_stop_wait', args: ['${minimumRecordedLength.inMinutes}']);
     final hasChat = chatOn || shared != null;
     final hasBottom = hasChat || waiting;
     final showChat = _chatOpen;
@@ -700,19 +713,7 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
                                               stopLabel: group
                                                   ? tr('session_leave')
                                                   : tr('session_stop'),
-                                              stopTooltip:
-                                                  canStopSession(session, now)
-                                                  ? (group
-                                                        ? tr(
-                                                            'session_leave_action',
-                                                          )
-                                                        : tr('end_confirm'))
-                                                  : tr(
-                                                      'session_stop_wait',
-                                                      args: [
-                                                        '${minimumRecordedLength.inMinutes}',
-                                                      ],
-                                                    ),
+                                              stopTooltip: stopTooltip,
                                               stopIcon: group
                                                   ? CupertinoIcons
                                                         .person_crop_circle_badge_minus

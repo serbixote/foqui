@@ -381,6 +381,53 @@ void main() {
     expect(canStopSession(running, start.add(minimumRecordedLength)), isTrue);
   });
 
+  test('a restrictive session cannot be stopped until the timer ends', () {
+    final start = DateTime(2026, 11, 18, 9);
+    final running = FocusSession(
+      id: 'live',
+      blockListId: 'list',
+      blockListName: 'Work',
+      startedAt: start,
+      endsAt: start.add(const Duration(minutes: 25)),
+      outcome: SessionOutcome.active,
+      restrictive: true,
+    );
+    final open = FocusSession(
+      id: 'open',
+      blockListId: 'list',
+      blockListName: 'Work',
+      startedAt: start,
+      outcome: SessionOutcome.active,
+      restrictive: true,
+    );
+
+    expect(running.isRestrictive, isTrue);
+    expect(open.isRestrictive, isFalse);
+    expect(
+      canStopSession(running, start.add(const Duration(minutes: 10))),
+      isFalse,
+    );
+    expect(
+      blocksEarlyStop(running, start.add(const Duration(minutes: 10))),
+      isTrue,
+    );
+    expect(canStopSession(open, start.add(minimumRecordedLength)), isTrue);
+    expect(
+      canPauseSession(
+        running,
+        start.add(minimumPauseLength + const Duration(milliseconds: 1)),
+      ),
+      isTrue,
+    );
+    expect(
+      blocksEarlyStop(
+        running.copyWith(outcome: SessionOutcome.paused, pausedAt: start),
+        start.add(const Duration(minutes: 30)),
+      ),
+      isTrue,
+    );
+  });
+
   test('focus stats are empty without sessions', () {
     final stats = summarizeFocus(const [], DateTime(2026, 11, 11, 12));
 
@@ -883,6 +930,10 @@ void main() {
       container.read(focusControllerProvider).sessions.single.chatEnabled,
       isTrue,
     );
+    expect(
+      container.read(focusControllerProvider).sessions.single.restrictive,
+      isFalse,
+    );
     await controller.discardSession(
       container.read(focusControllerProvider).sessions.single.id,
     );
@@ -891,6 +942,107 @@ void main() {
     final started = container.read(focusControllerProvider).activeSession;
     expect(started?.labelId, 'study-session');
     expect(repository.sessions.single.labelId, 'study-session');
+  });
+
+  test('restrictive mode is stored only when a duration is set', () async {
+    final repository = MemoryFocusRepository(
+      lists: [
+        BlockList(
+          id: 'social',
+          name: 'Social',
+          applicationCount: 1,
+          categoryCount: 0,
+          webDomainCount: 0,
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+      ],
+    );
+    final container = ProviderContainer(
+      overrides: [
+        focusRepositoryProvider.overrideWithValue(repository),
+        focusShieldBridgeProvider.overrideWithValue(_ApprovingShield()),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(focusControllerProvider.notifier);
+
+    await controller.createSession(listId: 'social', restrictive: true);
+    expect(repository.sessions.single.restrictive, isFalse);
+    expect(repository.sessions.single.isRestrictive, isFalse);
+
+    await controller.discardSession(repository.sessions.single.id);
+    await controller.startSession(
+      listId: 'social',
+      minutes: 25,
+      restrictive: true,
+    );
+
+    final started = container.read(focusControllerProvider).activeSession!;
+    expect(started.restrictive, isTrue);
+    expect(started.isRestrictive, isTrue);
+
+    await controller.endSession();
+    await controller.endSession(force: true);
+    expect(container.read(focusControllerProvider).activeSession, isNotNull);
+    expect(repository.sessions.single.outcome, SessionOutcome.active);
+    expect(controller.claimShieldRetention(), isTrue);
+    expect(controller.claimShieldRetention(), isFalse);
+  });
+
+  test('a restrictive session can pause and still cannot be ended', () async {
+    final startedAt = DateTime.now().subtract(const Duration(minutes: 21));
+    final repository = MemoryFocusRepository(
+      lists: [
+        BlockList(
+          id: 'social',
+          name: 'Social',
+          applicationCount: 1,
+          categoryCount: 0,
+          webDomainCount: 0,
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+      ],
+      sessions: [
+        FocusSession(
+          id: 'live',
+          blockListId: 'social',
+          blockListName: 'Social',
+          startedAt: startedAt,
+          endsAt: startedAt.add(const Duration(minutes: 45)),
+          outcome: SessionOutcome.active,
+          restrictive: true,
+        ),
+      ],
+    );
+    final container = ProviderContainer(
+      overrides: [
+        focusRepositoryProvider.overrideWithValue(repository),
+        focusShieldBridgeProvider.overrideWithValue(_ApprovingShield()),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(focusControllerProvider.notifier);
+
+    await controller.endSession();
+    await controller.endSession(force: true);
+    expect(repository.sessions.single.outcome, SessionOutcome.active);
+    expect(controller.claimShieldRetention(), isTrue);
+
+    await controller.pauseSession();
+    final paused = container.read(focusControllerProvider).pausedSession;
+    expect(paused?.outcome, SessionOutcome.paused);
+    expect(paused?.restrictive, isTrue);
+
+    await controller.endSession(force: true);
+    expect(
+      container.read(focusControllerProvider).pausedSession?.outcome,
+      SessionOutcome.paused,
+    );
+    await controller.resumeSession();
+    expect(
+      container.read(focusControllerProvider).activeSession?.restrictive,
+      isTrue,
+    );
   });
 
   test('a session starts when Screen Time is unavailable', () async {

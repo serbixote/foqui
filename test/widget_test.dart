@@ -2082,25 +2082,166 @@ void main() {
     await tester.tap(find.byTooltip('Start Focus'));
     await pumpTransitions(tester);
     expect(find.text('Chat'), findsOneWidget);
-    expect(
-      tester.widget<CupertinoSwitch>(find.byType(CupertinoSwitch)).value,
-      isFalse,
-    );
+    expect(find.text('Restrictive'), findsOneWidget);
+    final chat = find.byKey(const Key('session-chat-switch'));
+    final restrictive = find.byKey(const Key('session-restrictive-switch'));
+    expect(tester.widget<CupertinoSwitch>(chat).value, isFalse);
+    expect(tester.widget<CupertinoSwitch>(restrictive).onChanged, isNull);
 
-    await tester.tap(find.byType(CupertinoSwitch));
+    await tester.tap(chat);
     await tester.pump();
     await tester.tap(find.widgetWithText(TextButton, 'Create Session'));
     await pumpTransitions(tester);
 
     expect(repository.sessions.single.chatEnabled, isTrue);
     await tester.pump(const Duration(seconds: 1));
-    final chat = find.widgetWithText(FilledButton, 'Chat');
-    expect(chat, findsOneWidget);
-    expect(tester.getCenter(chat).dy, lessThan(844));
+    final chatButton = find.widgetWithText(FilledButton, 'Chat');
+    expect(chatButton, findsOneWidget);
+    expect(tester.getCenter(chatButton).dy, lessThan(844));
 
-    await tester.tap(chat);
+    await tester.tap(chatButton);
     await pumpTransitions(tester);
     expect(find.text('No messages yet'), findsOneWidget);
+  });
+
+  testWidgets('a timed session can be created as restrictive', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final repository = MemoryFocusRepository(
+      lists: [
+        BlockList(
+          id: 'social',
+          name: 'Social',
+          applicationCount: 1,
+          categoryCount: 0,
+          webDomainCount: 0,
+          updatedAt: DateTime.utc(2026, 1, 2),
+          isFavorite: true,
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(LoggedInAuthNotifier.new),
+          focusRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const FoquiApp(),
+      ),
+    );
+    await settleApp(tester);
+
+    await tester.tap(find.byTooltip('Start Focus'));
+    await pumpTransitions(tester);
+
+    final restrictive = find.byKey(const Key('session-restrictive-switch'));
+    expect(tester.widget<CupertinoSwitch>(restrictive).onChanged, isNull);
+    expect(
+      find.text('Choose a duration to lock the session until it finishes.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('25 min'));
+    await tester.pump();
+    expect(tester.widget<CupertinoSwitch>(restrictive).onChanged, isNotNull);
+    expect(
+      find.text(
+        "You can't end this session until the timer finishes. You can still pause.",
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(restrictive);
+    await tester.pump();
+    await tester.tap(find.text('Until I end it'));
+    await tester.pump();
+    expect(tester.widget<CupertinoSwitch>(restrictive).value, isFalse);
+    expect(tester.widget<CupertinoSwitch>(restrictive).onChanged, isNull);
+
+    await tester.tap(find.text('25 min'));
+    await tester.pump();
+    await tester.tap(restrictive);
+    await tester.pump();
+    await tester.ensureVisible(
+      find.widgetWithText(TextButton, 'Create Session'),
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Create Session'));
+    await pumpTransitions(tester);
+
+    expect(repository.sessions.single.restrictive, isTrue);
+    expect(repository.sessions.single.endsAt, isNotNull);
+  });
+
+  testWidgets('a restrictive session cannot be stopped and can still pause', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final now = DateTime.now();
+    final repository = MemoryFocusRepository(
+      lists: [
+        BlockList(
+          id: 'work',
+          name: 'Work',
+          applicationCount: 2,
+          categoryCount: 0,
+          webDomainCount: 0,
+          updatedAt: now,
+          applicationNames: const ['Instagram', 'Safari'],
+        ),
+      ],
+      sessions: [
+        FocusSession(
+          id: 'live',
+          blockListId: 'work',
+          blockListName: 'Work',
+          startedAt: now.subtract(const Duration(minutes: 21)),
+          endsAt: now.add(const Duration(minutes: 24)),
+          outcome: SessionOutcome.active,
+          restrictive: true,
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(LoggedInAuthNotifier.new),
+          focusRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const FoquiApp(),
+      ),
+    );
+    await settleApp(tester);
+
+    expect(
+      find.byTooltip('This session runs until the timer ends.'),
+      findsOneWidget,
+    );
+    expect(find.text('Pause'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Stop'));
+    await pumpTransitions(tester);
+    expect(find.text('This session runs to the end'), findsOneWidget);
+    expect(
+      find.text(
+        "Restrictive mode is on, so it can't be ended early. You can still pause.",
+      ),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(TextButton, 'End session'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Keep focusing'));
+    await pumpTransitions(tester);
+    expect(repository.sessions.single.outcome, SessionOutcome.active);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Pause'));
+    await pumpTransitions(tester);
+    expect(repository.sessions.single.outcome, SessionOutcome.paused);
+    expect(repository.sessions.single.restrictive, isTrue);
   });
 
   testWidgets('the session sheet opens chat and clears the new-message dot', (

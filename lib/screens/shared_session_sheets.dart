@@ -26,6 +26,11 @@ Future<void> showStopWaitSheet(BuildContext context) {
   return _showInfoSheet(context, const _StopWaitSheet());
 }
 
+/// Explains that a restrictive session runs until its timer ends.
+Future<void> showRestrictiveStopSheet(BuildContext context) {
+  return _showInfoSheet(context, const _RestrictiveStopSheet());
+}
+
 Future<void> _showInfoSheet(BuildContext context, Widget sheet) {
   return showModalBottomSheet<void>(
     context: context,
@@ -156,6 +161,41 @@ class _StopWaitSheet extends StatelessWidget {
         const SizedBox(height: 16),
         Text(
           tr('stop_wait_body', args: [minutes]),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+            height: 1.35,
+          ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+          child: Text(tr('end_keep')),
+        ),
+      ],
+    );
+  }
+}
+
+class _RestrictiveStopSheet extends StatelessWidget {
+  const _RestrictiveStopSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return _SheetFrame(
+      children: [
+        Text(
+          tr('stop_restrictive_title'),
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          tr('stop_restrictive_body'),
           style: theme.textTheme.bodyMedium?.copyWith(
             color: scheme.onSurfaceVariant,
             height: 1.35,

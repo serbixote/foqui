@@ -147,6 +147,7 @@ class FocusState {
 
 class FocusController extends Notifier<FocusState> {
   bool _settling = false;
+  var _retainShieldOnSignOut = false;
   var _generation = 0;
   var _syncedShields = false;
   var _signaled = false;
@@ -575,6 +576,7 @@ class FocusController extends Notifier<FocusState> {
     int? minutes,
     FocusLabel? label,
     bool chatEnabled = false,
+    bool restrictive = false,
   }) async {
     final list = _listById(listId);
     if (list == null || list.isEmpty) {
@@ -598,6 +600,7 @@ class FocusController extends Notifier<FocusState> {
           outcome: SessionOutcome.created,
           labelId: label?.id,
           chatEnabled: chatEnabled,
+          restrictive: length != null && restrictive,
         ),
       ),
     ]);
@@ -611,6 +614,7 @@ class FocusController extends Notifier<FocusState> {
     String? sessionId,
     FocusLabel? label,
     bool chatEnabled = false,
+    bool restrictive = false,
   }) async {
     if (sessionId != null) {
       await _startCreated(sessionId);
@@ -644,6 +648,7 @@ class FocusController extends Notifier<FocusState> {
           outcome: SessionOutcome.active,
           labelId: label?.id,
           chatEnabled: chatEnabled,
+          restrictive: length != null && restrictive,
         ),
       ),
     ]);
@@ -1132,6 +1137,7 @@ class FocusController extends Notifier<FocusState> {
   /// Stops this phone and leaves the room. Everyone else keeps focusing.
   ///
   /// Ignored until the session has run for five minutes, unless [force] is set.
+  /// A restrictive session is ignored until its timer ends, even with [force].
   Future<void> leaveSession({
     bool cancelPause = false,
     bool force = false,
@@ -1145,6 +1151,7 @@ class FocusController extends Notifier<FocusState> {
     final stoppedAt = session.outcome == SessionOutcome.paused
         ? (session.pausedAt ?? DateTime.now())
         : DateTime.now();
+    if (blocksEarlyStop(session, stoppedAt)) return;
     if (!force && !canStopSession(session, stoppedAt)) return;
     final sharedId = session.sharedSessionId;
     _settling = true;
@@ -1165,6 +1172,8 @@ class FocusController extends Notifier<FocusState> {
   /// Stops the session on this phone.
   ///
   /// Ignored until the session has run for five minutes, unless [force] is set.
+  /// A restrictive session is ignored until its timer ends, even with [force].
+  /// Signing out in that case keeps the shield up until the timer finishes.
   Future<void> endSession({bool force = false}) async {
     final session = state.foregroundSession;
     if (session == null ||
@@ -1175,7 +1184,12 @@ class FocusController extends Notifier<FocusState> {
     final stoppedAt = session.outcome == SessionOutcome.paused
         ? (session.pausedAt ?? DateTime.now())
         : DateTime.now();
+    if (blocksEarlyStop(session, stoppedAt)) {
+      if (force) _retainShieldOnSignOut = true;
+      return;
+    }
     if (!force && !canStopSession(session, stoppedAt)) return;
+    _retainShieldOnSignOut = false;
     _settling = true;
     try {
       await _finish(session, SessionOutcome.endedEarly, stoppedAt);
@@ -1228,6 +1242,16 @@ class FocusController extends Notifier<FocusState> {
         finished: naturally,
       ),
     );
+  }
+
+  /// True once, when sign-out should leave a restrictive shield in place.
+  ///
+  /// The notifier keeps this across the repository swap that follows sign-out,
+  /// so the shield is not cleared before the timer ends.
+  bool claimShieldRetention() {
+    final retain = _retainShieldOnSignOut;
+    _retainShieldOnSignOut = false;
+    return retain;
   }
 
   bool _signalsDrifted(FocusSession? previous, FocusSession? next) {

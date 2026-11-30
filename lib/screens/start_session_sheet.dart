@@ -25,6 +25,7 @@ class StartSessionChoice {
     required this.action,
     required this.label,
     required this.chatEnabled,
+    required this.restrictive,
   });
 
   final String listId;
@@ -39,6 +40,9 @@ class StartSessionChoice {
 
   /// Copied onto the shared room when this session is shared.
   final bool chatEnabled;
+
+  /// The session cannot be stopped until its timer ends. Requires [minutes].
+  final bool restrictive;
 }
 
 enum _SheetPage { form, lists, labels }
@@ -72,6 +76,7 @@ class _StartSessionSheetState extends ConsumerState<StartSessionSheet> {
   String? _listId;
   String? _labelId;
   var _chatEnabled = false;
+  var _restrictive = false;
   var _page = _SheetPage.form;
   var _forward = true;
 
@@ -107,6 +112,7 @@ class _StartSessionSheetState extends ConsumerState<StartSessionSheet> {
     setState(() {
       _durationChosen = true;
       _minutes = minutes;
+      if (minutes == null) _restrictive = false;
     });
   }
 
@@ -167,6 +173,7 @@ class _StartSessionSheetState extends ConsumerState<StartSessionSheet> {
       action: action,
       label: label,
       chatEnabled: _chatEnabled,
+      restrictive: minutes != null && _restrictive,
     );
   }
 
@@ -247,6 +254,13 @@ class _StartSessionSheetState extends ConsumerState<StartSessionSheet> {
             HapticFeedback.selectionClick();
             setState(() => _chatEnabled = enabled);
           },
+          restrictive: minutes != null && _restrictive,
+          onRestrictive: minutes == null
+              ? null
+              : (enabled) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _restrictive = enabled);
+                },
           onStart: () => _submit(SessionSheetAction.start),
           onCreate: () => _submit(SessionSheetAction.create),
         );
@@ -454,6 +468,8 @@ class _SessionForm extends StatelessWidget {
     required this.onOpenLabels,
     required this.chatEnabled,
     required this.onChatEnabled,
+    required this.restrictive,
+    required this.onRestrictive,
     required this.onStart,
     required this.onCreate,
   });
@@ -467,6 +483,8 @@ class _SessionForm extends StatelessWidget {
   final VoidCallback onOpenLabels;
   final bool chatEnabled;
   final ValueChanged<bool> onChatEnabled;
+  final bool restrictive;
+  final ValueChanged<bool>? onRestrictive;
   final VoidCallback? onStart;
   final VoidCallback? onCreate;
 
@@ -510,6 +528,16 @@ class _SessionForm extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 14),
+          _OptionSwitch(
+            title: tr('session_restrictive'),
+            subtitle: minutes == null
+                ? tr('session_restrictive_needs_duration')
+                : tr('session_restrictive_body'),
+            value: restrictive,
+            onChanged: onRestrictive,
+            switchKey: const Key('session-restrictive-switch'),
+          ),
           const SizedBox(height: 32),
           _ChoiceRow(
             title: tr('session_label'),
@@ -527,7 +555,12 @@ class _SessionForm extends StatelessWidget {
             onTap: onOpenLists,
           ),
           const SizedBox(height: 14),
-          _ChatSwitch(value: chatEnabled, onChanged: onChatEnabled),
+          _OptionSwitch(
+            title: tr('session_chat'),
+            value: chatEnabled,
+            onChanged: onChatEnabled,
+            switchKey: const Key('session-chat-switch'),
+          ),
           const SizedBox(height: 28),
           FilledButton(
             onPressed: onStart,
@@ -625,33 +658,61 @@ class _ChoiceRow extends StatelessWidget {
   }
 }
 
-class _ChatSwitch extends StatelessWidget {
-  const _ChatSwitch({required this.value, required this.onChanged});
+class _OptionSwitch extends StatelessWidget {
+  const _OptionSwitch({
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.subtitle,
+    this.switchKey,
+  });
 
+  final String title;
+  final String? subtitle;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
+  final Key? switchKey;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final enabled = onChanged != null;
     return Material(
       color: scheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+        padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                tr('session_chat'),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: enabled ? null : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
+            const SizedBox(width: 12),
             CupertinoSwitch(
+              key: switchKey,
               value: value,
               activeTrackColor: scheme.primary,
               onChanged: onChanged,
