@@ -289,4 +289,25 @@ class FocusShieldBridge {
       debugPrint('stopSession failed: $error\n$stack');
     }
   }
+
+  /// Lifts the shield until [resumeAt], then blocks again until [sessionEndsAt].
+  ///
+  /// A null [sessionEndsAt] blocks until the session is ended. The in-app
+  /// clock also resumes the session, so a missed schedule still ends the pause
+  /// the next time Foqui is open.
+  Future<void> pauseShield({
+    required DateTime resumeAt,
+    DateTime? sessionEndsAt,
+  }) async {
+    if (!_canShield) return;
+    try {
+      await _channel.invokeMethod<void>('pauseShield', {
+        'resumeAtMillis': resumeAt.millisecondsSinceEpoch,
+        if (sessionEndsAt != null)
+          'sessionEndsAtMillis': sessionEndsAt.millisecondsSinceEpoch,
+      });
+    } catch (error, stack) {
+      debugPrint('pauseShield failed: $error\n$stack');
+    }
+  }
 }

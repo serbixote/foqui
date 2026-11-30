@@ -180,17 +180,21 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
     _paused = paused;
     _open = open;
 
-    if (live && !waiting && !paused) {
-      if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
+    if (live && !waiting) {
       _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
         unawaited(_tick());
       });
     } else {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+
+    if (live && !waiting && !paused) {
+      if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
+    } else {
       _pulse
         ..stop()
         ..value = 0;
-      _ticker?.cancel();
-      _ticker = null;
     }
 
     if (open) {
@@ -204,10 +208,16 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
 
   Future<void> _tick() async {
     if (!mounted) return;
+    final controller = ref.read(focusControllerProvider.notifier);
+    final paused = ref.read(focusControllerProvider).pausedSession;
+    if (paused != null && pauseIsOver(paused, DateTime.now())) {
+      await controller.resumeIfPauseElapsed();
+      return;
+    }
     final session = ref.read(focusControllerProvider).activeSession;
     final endsAt = session?.endsAt;
     if (session != null && endsAt != null && !endsAt.isAfter(DateTime.now())) {
-      await ref.read(focusControllerProvider.notifier).completeIfDue();
+      await controller.completeIfDue();
       return;
     }
     setState(() {});
@@ -359,13 +369,23 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
   }
 
   Future<void> _pause(FocusSession session, {required bool group}) async {
-    if (session.outcome != SessionOutcome.paused &&
-        !canPauseSession(session, DateTime.now())) {
-      await showPauseWaitSheet(context);
-      return;
-    }
-    if (group && session.outcome != SessionOutcome.paused) {
-      final confirmed = await showPauseRequestSheet(context);
+    if (session.outcome != SessionOutcome.paused) {
+      final now = DateTime.now();
+      if (!canPauseSession(session, now)) {
+        await showPauseWaitSheet(
+          context,
+          again: session.lastPauseRunMillis != null,
+        );
+        return;
+      }
+      final run = now.difference(session.startedAt);
+      final confirmed = group
+          ? await showPauseRequestSheet(context)
+          : await showPauseConfirmSheet(
+              context,
+              minutes: pauseLengthFor(run.isNegative ? Duration.zero : run)
+                  .inMinutes,
+            );
       if (!confirmed || !mounted) return;
     }
     setState(() {
@@ -583,7 +603,7 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
     final now = DateTime.now();
     final shownAt = _shownAt(session, now);
     final paused = session.outcome == SessionOutcome.paused;
-    final progress = _progress(session, shownAt);
+    final progress = _progress(session, paused ? now : shownAt);
     final running = !waiting && !paused;
     final people = members.asData?.value ?? const <SessionParticipant>[];
     final group = session.sharedSessionId != null && people.length > 1;
@@ -705,6 +725,7 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
                                               pauseMessage: voteOpen
                                                   ? tr('pause_request_waiting')
                                                   : null,
+                                              pauseWait: _pauseWait(session),
                                               onPause: () =>
                                                   _pause(session, group: group),
                                               onStop: group
@@ -763,7 +784,10 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
                                       fit: BoxFit.scaleDown,
                                       alignment: Alignment.bottomLeft,
                                       child: _SessionClock(
-                                        time: _clock(session, shownAt),
+                                        time: _clock(
+                                          session,
+                                          paused ? now : shownAt,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -908,6 +932,15 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
     );
   }
 
+  String _pauseWait(FocusSession session) {
+    return tr(
+      session.lastPauseRunMillis == null
+          ? 'session_pause_wait'
+          : 'session_pause_again',
+      args: ['${minimumPauseLength.inMinutes}'],
+    );
+  }
+
   DateTime _shownAt(FocusSession session, DateTime now) {
     if (session.outcome == SessionOutcome.paused) {
       return session.pausedAt ?? now;
@@ -917,6 +950,9 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
 
   double? _progress(FocusSession? session, DateTime now) {
     if (session == null) return 0;
+    if (session.outcome == SessionOutcome.paused) {
+      return pauseFill(session, now);
+    }
     if (session.outcome == SessionOutcome.created) return 0;
     final endsAt = session.endsAt;
     if (endsAt == null) return null;
@@ -931,6 +967,9 @@ class _SessionLiveActivityState extends ConsumerState<SessionLiveActivity>
   /// A session that has not started yet shows its full length, or zero when
   /// it has none, and stays there. [now] is already held while paused.
   String _clock(FocusSession session, DateTime now) {
+    if (session.outcome == SessionOutcome.paused) {
+      return formatRemaining(pauseRemaining(session, now));
+    }
     final endsAt = session.endsAt;
     if (endsAt != null) {
       final from = session.outcome == SessionOutcome.created
@@ -960,6 +999,7 @@ class _RunningActions extends StatelessWidget {
     required this.paused,
     required this.canPause,
     required this.pauseMessage,
+    required this.pauseWait,
     required this.onPause,
     required this.onStop,
     required this.stopLabel,
@@ -972,6 +1012,7 @@ class _RunningActions extends StatelessWidget {
   final bool paused;
   final bool canPause;
   final String? pauseMessage;
+  final String pauseWait;
   final VoidCallback onPause;
   final VoidCallback onStop;
   final String stopLabel;
@@ -1001,10 +1042,7 @@ class _RunningActions extends StatelessWidget {
                     ? tr('session_resume_action')
                     : canPause
                     ? tr('session_pause_action')
-                    : tr(
-                        'session_pause_wait',
-                        args: ['${minimumPauseLength.inMinutes}'],
-                      )),
+                    : pauseWait),
             child: FilledButton.icon(
               onPressed: busy || (pauseMessage != null && !canPause)
                   ? null

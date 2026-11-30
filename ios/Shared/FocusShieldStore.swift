@@ -39,6 +39,7 @@ enum FocusShieldError: LocalizedError {
 enum FocusShieldStore {
   static let appGroupId = "group.foqui.theboringbuilders.xyz"
   static let activityName = DeviceActivityName("foqui.focus")
+  static let pauseActivityName = DeviceActivityName("foqui.pause")
   static let storeName = ManagedSettingsStore.Name("foqui.focus")
   static let activeListKey = "foqui.activeListId"
   static let activeEndsKey = "foqui.activeEndsAt"
@@ -179,10 +180,44 @@ enum FocusShieldStore {
     try center.startMonitoring(activityName, during: activitySchedule)
   }
 
+  /// Lifts the shield until [resumeAt], then the pause schedule blocks again.
+  ///
+  /// [sessionEndsAt] is the session end after the full pause, because paused
+  /// time does not count. Device Activity cannot schedule an interval shorter
+  /// than 15 minutes, so a short remainder keeps the shield up and lets the
+  /// app clear it.
+  static func holdUntil(resumeAt: Date, sessionEndsAt: Date?) throws {
+    guard defaults() != nil else {
+      throw FocusShieldError.appGroupUnavailable
+    }
+    let listId = activeListId()
+    DeviceActivityCenter().stopMonitoring([activityName, pauseActivityName])
+    clear()
+    guard let listId else { return }
+    markActive(listId: listId, endsAt: sessionEndsAt)
+    guard resumeAt.timeIntervalSinceNow > 1 else { return }
+
+    let earliestEnd = resumeAt.addingTimeInterval(minimumSchedule + 1)
+    let end: Date
+    if let sessionEndsAt, sessionEndsAt >= earliestEnd {
+      end = sessionEndsAt
+    } else {
+      end = earliestEnd
+    }
+    let calendar = Calendar.current
+    let schedule = DeviceActivitySchedule(
+      intervalStart: calendar.dateComponents([.hour, .minute, .second], from: resumeAt),
+      intervalEnd: calendar.dateComponents([.hour, .minute, .second], from: end),
+      repeats: false
+    )
+    try DeviceActivityCenter().startMonitoring(pauseActivityName, during: schedule)
+  }
+
   static func beginSession(listId: String, endsAt: Date?, strict: Bool) throws {
     guard defaults() != nil else {
       throw FocusShieldError.appGroupUnavailable
     }
+    DeviceActivityCenter().stopMonitoring([pauseActivityName])
     guard let selection = load(forKey: selectionKey(listId)), !isEmpty(selection) else {
       throw FocusShieldError.emptySelection
     }
@@ -217,8 +252,22 @@ enum FocusShieldStore {
   }
 
   static func endSession() {
-    DeviceActivityCenter().stopMonitoring([activityName])
+    DeviceActivityCenter().stopMonitoring([activityName, pauseActivityName])
     clear()
     clearActive()
+  }
+
+  /// Puts the saved shield back while the session should still be blocking.
+  static func restoreActiveShield() {
+    if let endsAt = activeEndsAt(), endsAt <= Date() {
+      endSession()
+      return
+    }
+    guard let listId = activeListId(),
+          let selection = load(forKey: selectionKey(listId)),
+          !isEmpty(selection) else {
+      return
+    }
+    apply(selection)
   }
 }

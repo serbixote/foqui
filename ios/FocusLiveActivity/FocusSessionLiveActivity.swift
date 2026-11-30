@@ -192,6 +192,11 @@ private struct FocusCountdown: View {
         .font(timeFont)
         .monospacedDigit()
         .foregroundStyle(FoquiActivity.violet)
+    } else if context.state.paused, let pauseEndsAt = context.state.pauseEndsAt, pauseEndsAt > Date() {
+      Text(timerInterval: Date()...pauseEndsAt, countsDown: true)
+        .font(timeFont)
+        .monospacedDigit()
+        .foregroundStyle(FoquiActivity.violet)
     } else if context.state.paused, !context.state.detail.isEmpty {
       Text(context.state.detail)
         .font(timeFont)
@@ -227,7 +232,13 @@ private struct FocusProgress: View {
 
   @ViewBuilder
   private var progress: some View {
-    if let start = context.state.startedAt,
+    if context.state.paused,
+       let start = context.state.pauseStartedAt,
+       let end = context.state.pauseEndsAt,
+       end > start,
+       !isOver(context) {
+      ProgressView(timerInterval: start...end, countsDown: false)
+    } else if let start = context.state.startedAt,
        let end = context.state.endsAt,
        end > start,
        !context.state.paused,
@@ -240,7 +251,9 @@ private struct FocusProgress: View {
 }
 
 private func showsProgress(_ context: ActivityViewContext<FocusSessionAttributes>) -> Bool {
-  context.state.endsAt != nil || isOver(context)
+  context.state.endsAt != nil ||
+    isOver(context) ||
+    (context.state.paused && context.state.pauseEndsAt != nil)
 }
 
 private func showsBlock(_ context: ActivityViewContext<FocusSessionAttributes>) -> Bool {

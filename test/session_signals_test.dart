@@ -119,8 +119,9 @@ void main() {
       expect(paused.kind, SessionCueKind.paused);
       expect(alertActionFor(paused, now), AlertAction.cancel);
       expect(paused.status, 'Paused');
-      expect(paused.detail, '10:00');
-      expect(paused.progress, closeTo(25 / 35, 0.001));
+      expect(paused.detail, '05:00');
+      expect(paused.pauseEndsAt, now.add(shortPauseLength));
+      expect(paused.progress, 0);
       expect(open.kind, SessionCueKind.running);
       expect(open.endsAt, isNull);
       expect(open.progress, isNull);
@@ -129,7 +130,7 @@ void main() {
       expect(open.detail, isEmpty);
       expect(heldOpen.kind, SessionCueKind.paused);
       expect(heldOpen.endsAt, isNull);
-      expect(heldOpen.detail, '25:00');
+      expect(heldOpen.detail, '05:00');
     },
   );
 
@@ -171,7 +172,7 @@ void main() {
           id: 'live',
           blockListId: 'social',
           blockListName: 'Social',
-          startedAt: DateTime.now().subtract(const Duration(minutes: 21)),
+          startedAt: DateTime.now().subtract(const Duration(minutes: 26)),
           endsAt: DateTime.now().add(const Duration(minutes: 20)),
           outcome: SessionOutcome.active,
           labelId: focusTimeLabelId,

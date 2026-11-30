@@ -39,6 +39,8 @@ class SessionCue {
     required this.startedAt,
     required this.progress,
     required this.status,
+    this.pauseStartedAt,
+    this.pauseEndsAt,
   });
 
   final SessionCueKind kind;
@@ -49,7 +51,7 @@ class SessionCue {
   /// When the running session ends. Null for an open-ended session.
   final DateTime? endsAt;
 
-  /// Paused time left, or the open-ended line. Empty while a countdown runs.
+  /// Pause time left. Empty while a running countdown is on screen.
   final String detail;
 
   /// A natural ending leaves the alert in place so it can still sound.
@@ -74,6 +76,11 @@ class SessionCue {
   /// Frozen fill while paused, from 0 to 1. A running timer ignores this.
   final double? progress;
 
+  /// When the current pause started and when it must end. The lock screen
+  /// counts down between them. Null while the session is running.
+  final DateTime? pauseStartedAt;
+  final DateTime? pauseEndsAt;
+
   /// In progress, Paused, or Not started. The lock screen shows this under the title.
   final String status;
 
@@ -96,6 +103,8 @@ class SessionCue {
       'startedAt': startedAt?.millisecondsSinceEpoch,
       'progress': progress,
       'status': status,
+      'pauseStartedAt': pauseStartedAt?.millisecondsSinceEpoch,
+      'pauseEndsAt': pauseEndsAt?.millisecondsSinceEpoch,
     };
   }
 }
@@ -265,20 +274,14 @@ SessionCue _pausedCue(
   DateTime now,
 ) {
   final copy = _copy(session, labels);
-  final endsAt = session.endsAt;
-  final heldAt = session.pausedAt ?? now;
-  final remaining = endsAt?.difference(heldAt);
-  final elapsed = heldAt.difference(session.startedAt);
-  final detail = remaining == null
-      ? formatRemaining(elapsed.isNegative ? Duration.zero : elapsed)
-      : formatRemaining(remaining.isNegative ? Duration.zero : remaining);
+  final remaining = pauseRemaining(session, now);
   return SessionCue(
     kind: SessionCueKind.paused,
     sessionId: session.id,
     title: copy.title,
     emoji: copy.emoji,
-    endsAt: endsAt,
-    detail: detail,
+    endsAt: session.endsAt,
+    detail: formatRemaining(remaining),
     status: tr('session_paused'),
     keepAlert: false,
     finished: false,
@@ -290,7 +293,9 @@ SessionCue _pausedCue(
     blockingTitle: copy.blockingTitle,
     blockListName: copy.blockListName,
     startedAt: session.startedAt,
-    progress: _fill(session, now),
+    progress: pauseFill(session, now),
+    pauseStartedAt: session.pausedAt,
+    pauseEndsAt: pauseEndsAt(session),
   );
 }
 
@@ -341,16 +346,15 @@ _Copy _copy(FocusSession? session, List<FocusLabel> labels) {
   );
 }
 
-/// How full the session bar is at [now]. Pause holds the clock.
+/// How full the session bar is at [now]. Pause holds the session clock.
 double? _fill(FocusSession? session, DateTime now) {
-  final endsAt = session?.endsAt;
-  if (session == null || endsAt == null) return null;
-  final held = session.outcome == SessionOutcome.paused
-      ? (session.pausedAt ?? now)
-      : now;
+  if (session == null) return null;
+  if (session.outcome == SessionOutcome.paused) return pauseFill(session, now);
+  final endsAt = session.endsAt;
+  if (endsAt == null) return null;
   final total = endsAt.difference(session.startedAt).inMilliseconds;
   if (total <= 0) return 1;
-  final elapsed = held.difference(session.startedAt).inMilliseconds;
+  final elapsed = now.difference(session.startedAt).inMilliseconds;
   return (elapsed / total).clamp(0.0, 1.0);
 }
 

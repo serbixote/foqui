@@ -14,6 +14,7 @@ class FocusSession {
     required this.outcome,
     this.stoppedAt,
     this.pausedAt,
+    this.lastPauseRunMillis,
     this.labelId,
     this.sharedSessionId,
     this.inviteCode,
@@ -33,6 +34,12 @@ class FocusSession {
 
   /// When the clock was held. Set only while [outcome] is paused.
   final DateTime? pausedAt;
+
+  /// How long the session had run when the last pause was used.
+  ///
+  /// Null until a pause ends, early or at its limit. The next pause stays
+  /// closed until the session has run another [minimumPauseLength] past this.
+  final int? lastPauseRunMillis;
   final SessionOutcome outcome;
 
   /// Label this session uses. The name and emoji live on that label.
@@ -95,6 +102,7 @@ class FocusSession {
     SessionOutcome? outcome,
     DateTime? stoppedAt,
     Object? pausedAt = _unchanged,
+    Object? lastPauseRunMillis = _unchanged,
     String? labelId,
     String? sharedSessionId,
     String? inviteCode,
@@ -113,6 +121,9 @@ class FocusSession {
       pausedAt: identical(pausedAt, _unchanged)
           ? this.pausedAt
           : pausedAt as DateTime?,
+      lastPauseRunMillis: identical(lastPauseRunMillis, _unchanged)
+          ? this.lastPauseRunMillis
+          : lastPauseRunMillis as int?,
       labelId: labelId ?? this.labelId,
       sharedSessionId: sharedSessionId ?? this.sharedSessionId,
       inviteCode: inviteCode ?? this.inviteCode,
@@ -131,6 +142,7 @@ class FocusSession {
       'endsAt': endsAt?.millisecondsSinceEpoch,
       'stoppedAt': stoppedAt?.millisecondsSinceEpoch,
       'pausedAt': pausedAt?.millisecondsSinceEpoch,
+      'lastPauseRunMillis': lastPauseRunMillis,
       'outcome': outcome.name,
       'labelId': labelId,
       'sharedSessionId': sharedSessionId,
@@ -156,6 +168,7 @@ class FocusSession {
       pausedAt: json['pausedAt'] == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(json['pausedAt'] as int),
+      lastPauseRunMillis: json['lastPauseRunMillis'] as int?,
       outcome: SessionOutcome.values.byName(json['outcome'] as String),
       labelId: json['labelId'] as String?,
       sharedSessionId: json['sharedSessionId'] as String?,
@@ -203,7 +216,25 @@ List<FocusSession> trimSessions(List<FocusSession> sessions) {
 const minimumRecordedLength = Duration(minutes: 5);
 
 /// Pause stays unavailable until the session has run longer than this.
-const minimumPauseLength = Duration(minutes: 20);
+///
+/// After a pause is used, the next one waits until the session has run this
+/// much longer than it had at that pause.
+const minimumPauseLength = Duration(minutes: 25);
+
+/// Longest pause before the session has run for [longPauseRunLength].
+const shortPauseLength = Duration(minutes: 5);
+
+/// Longest pause once the session has run for [longPauseRunLength].
+const longPauseLength = Duration(minutes: 10);
+
+/// Run length that raises the pause limit from five minutes to ten.
+const longPauseRunLength = Duration(minutes: 50);
+
+/// How long a pause may last for a session that has already run [runLength].
+Duration pauseLengthFor(Duration runLength) {
+  if (runLength >= longPauseRunLength) return longPauseLength;
+  return shortPauseLength;
+}
 
 /// Drops finished sessions that ran for less than [minimumRecordedLength].
 ///
@@ -265,11 +296,94 @@ bool blocksEarlyStop(FocusSession session, DateTime now) {
 /// True when the user may pause [session].
 ///
 /// Pausing lifts the shield, so it stays unavailable until the session has
-/// run for longer than [minimumPauseLength].
+/// run for longer than [minimumPauseLength]. A pause that ends, early or at
+/// its limit, is used up. The next one waits until the session has run
+/// another [minimumPauseLength] past the length it had when that pause began.
 bool canPauseSession(FocusSession session, DateTime now) {
   if (session.outcome != SessionOutcome.active) return false;
   final length = _runLength(session, now);
-  return length != null && length > minimumPauseLength;
+  if (length == null) return false;
+  return length > _pauseRunNeeded(session);
+}
+
+/// Run length required before [session] may pause again.
+Duration _pauseRunNeeded(FocusSession session) {
+  final last = session.lastPauseRunMillis;
+  if (last == null) return minimumPauseLength;
+  return Duration(milliseconds: last) + minimumPauseLength;
+}
+
+/// When the current pause reaches its limit. Null unless [session] is paused.
+DateTime? pauseEndsAt(FocusSession session) {
+  if (session.outcome != SessionOutcome.paused) return null;
+  final pausedAt = session.pausedAt;
+  if (pausedAt == null) return null;
+  return pausedAt.add(
+    pauseLengthFor(_runAt(session.startedAt, pausedAt, session.endsAt)),
+  );
+}
+
+/// Time left in the current pause.
+Duration pauseRemaining(FocusSession session, DateTime now) {
+  final end = pauseEndsAt(session);
+  if (end == null) return Duration.zero;
+  final remaining = end.difference(now);
+  return remaining.isNegative ? Duration.zero : remaining;
+}
+
+/// True once the pause limit has been reached.
+bool pauseIsOver(FocusSession session, DateTime now) {
+  final end = pauseEndsAt(session);
+  if (end == null) return false;
+  return !end.isAfter(now);
+}
+
+/// How full the pause is, from 0 at the start to 1 at the limit.
+double pauseFill(FocusSession session, DateTime now) {
+  final start = session.pausedAt ?? now;
+  final end = pauseEndsAt(session) ?? start;
+  final total = end.difference(start).inMilliseconds;
+  if (total <= 0) return 1;
+  final elapsed = now.difference(start).inMilliseconds;
+  return (elapsed / total).clamp(0.0, 1.0);
+}
+
+/// Continues [session] and marks the pause used.
+///
+/// Time spent paused does not count, and it never counts for longer than the
+/// pause limit. Resuming early still uses the pause.
+FocusSession consumePause(FocusSession session, DateTime now) {
+  final pausedAt = session.pausedAt ?? now;
+  final run = _runAt(session.startedAt, pausedAt, session.endsAt);
+  final allowance = pauseLengthFor(run);
+  var held = now.difference(pausedAt);
+  if (held.isNegative) held = Duration.zero;
+  if (held > allowance) held = allowance;
+  return session.copyWith(
+    startedAt: session.startedAt.add(held),
+    endsAt: session.endsAt?.add(held),
+    outcome: SessionOutcome.active,
+    pausedAt: null,
+    lastPauseRunMillis: run.inMilliseconds,
+  );
+}
+
+/// Marks pauses whose limit has passed as running again.
+List<FocusSession> settleElapsedPauses(
+  List<FocusSession> sessions,
+  DateTime now,
+) {
+  return [
+    for (final session in sessions)
+      if (pauseIsOver(session, now)) consumePause(session, now) else session,
+  ];
+}
+
+/// How long the session had run at [pausedAt]. A planned end in the past wins.
+Duration _runAt(DateTime startedAt, DateTime pausedAt, DateTime? endsAt) {
+  final end = endsAt != null && !endsAt.isAfter(pausedAt) ? endsAt : pausedAt;
+  final run = end.difference(startedAt);
+  return run.isNegative ? Duration.zero : run;
 }
 
 bool _isRecorded(FocusSession session, DateTime now) {

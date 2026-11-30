@@ -68,6 +68,7 @@ class FocusShieldPlugin private constructor(
                 ShieldActivity.dismiss()
                 result.success(null)
             }
+            "pauseShield" -> pauseShield(call, result)
             else -> result.notImplemented()
         }
     }
@@ -130,6 +131,18 @@ class FocusShieldPlugin private constructor(
         } catch (error: BlockerException) {
             result.error(error.code, error.message, null)
         }
+    }
+
+    private fun pauseShield(call: MethodCall, result: MethodChannel.Result) {
+        val resumeAt = longArg(call, "resumeAtMillis")
+        if (resumeAt == null || resumeAt <= 0L) {
+            result.error("BAD_ARGS", "Missing pause end.", null)
+            return
+        }
+        val sessionEndsAt = longArg(call, "sessionEndsAtMillis")?.takeIf { it > 0L }
+        store.pauseUntil(resumeAt, sessionEndsAt)
+        ShieldActivity.dismiss()
+        result.success(null)
     }
 
     private fun namesFor(listIds: List<String>): Map<String, List<String>> {

@@ -171,6 +171,30 @@ final class FocusShieldPlugin: NSObject, FlutterPlugin {
         FocusShieldStore.endSession()
         result(nil)
       }
+    case "pauseShield":
+      guard
+        let args = call.arguments as? [String: Any],
+        let resumeMillis = integer(args["resumeAtMillis"]),
+        resumeMillis > 0
+      else {
+        result(FlutterError(code: "BAD_ARGS", message: "Missing pause end.", details: nil))
+        return
+      }
+      let resumeAt = Date(timeIntervalSince1970: TimeInterval(resumeMillis) / 1000)
+      let sessionEndsAt: Date?
+      if let endsMillis = integer(args["sessionEndsAtMillis"]), endsMillis > 0 {
+        sessionEndsAt = Date(timeIntervalSince1970: TimeInterval(endsMillis) / 1000)
+      } else {
+        sessionEndsAt = nil
+      }
+      Task { @MainActor in
+        do {
+          try FocusShieldStore.holdUntil(resumeAt: resumeAt, sessionEndsAt: sessionEndsAt)
+        } catch {
+          self.logger.error("pauseShield failed: \(error.localizedDescription, privacy: .public)")
+        }
+        result(nil)
+      }
     default:
       result(FlutterMethodNotImplemented)
     }

@@ -188,8 +188,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 }
 
-Future<void> finishSessionIfDue(WidgetRef ref) {
-  return ref.read(focusControllerProvider.notifier).completeIfDue();
+Future<void> finishSessionIfDue(WidgetRef ref) async {
+  final controller = ref.read(focusControllerProvider.notifier);
+  await controller.resumeIfPauseElapsed();
+  await controller.completeIfDue();
 }
 
 /// Home placeholder when nothing has finished yet.

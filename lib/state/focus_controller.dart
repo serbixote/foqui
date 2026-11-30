@@ -199,7 +199,10 @@ class FocusController extends Notifier<FocusState> {
         : storedLists;
     final stored = repository.readSessions();
     final now = DateTime.now();
-    final settled = dropUnrecordedSessions(settleSessions(stored, now), now);
+    final settled = dropUnrecordedSessions(
+      settleSessions(settleElapsedPauses(stored, now), now),
+      now,
+    );
     if (commitSettled && sessionsChanged(stored, settled)) {
       unawaited(
         repository
@@ -1030,7 +1033,9 @@ class FocusController extends Notifier<FocusState> {
 
   /// Holds the clock and lifts the shield. The session stays on screen.
   ///
-  /// Ignored until the session has run for longer than twenty minutes.
+  /// Ignored until the session has run for longer than twenty-five minutes,
+  /// and for another twenty-five after a pause has been used. The pause ends
+  /// on its own: five minutes, or ten once the session has run for fifty.
   /// A room with other people uses [requestSharedPause] instead.
   Future<void> pauseSession() async {
     final active = state.activeSession;
@@ -1049,7 +1054,16 @@ class FocusController extends Notifier<FocusState> {
   }
 
   Future<void> _hold(FocusSession active, DateTime pausedAt) async {
-    await ref.read(focusShieldBridgeProvider).stopSession();
+    final resumeAt = pauseEndsAt(
+      active.copyWith(outcome: SessionOutcome.paused, pausedAt: pausedAt),
+    )!;
+    final allowance = resumeAt.difference(pausedAt);
+    await ref
+        .read(focusShieldBridgeProvider)
+        .pauseShield(
+          resumeAt: resumeAt,
+          sessionEndsAt: active.endsAt?.add(allowance),
+        );
     final sessions = [
       for (final session in state.sessions)
         if (session.id == active.id)
@@ -1102,6 +1116,10 @@ class FocusController extends Notifier<FocusState> {
   }
 
   /// Continues a paused session. Time spent paused is not counted.
+  ///
+  /// The pause is used up whether it runs out or the user resumes early.
+  /// A late resume only gives back the pause limit, so the session kept
+  /// going when that limit was reached.
   Future<void> resumeSession() async {
     final paused = state.pausedSession;
     if (paused == null || state.activeSession != null || _settling) return;
@@ -1110,28 +1128,35 @@ class FocusController extends Notifier<FocusState> {
       throw const FocusShieldException('EMPTY_SELECTION', '');
     }
 
-    final pausedAt = paused.pausedAt ?? DateTime.now();
-    final held = DateTime.now().difference(pausedAt);
-    final startedAt = paused.startedAt.add(held);
-    final endsAt = paused.endsAt?.add(held);
-    await _startShield(listId: list.id, endsAt: endsAt);
+    _settling = true;
+    try {
+      final resumed = consumePause(paused, DateTime.now());
+      await _startShield(listId: list.id, endsAt: resumed.endsAt);
 
-    final sessions = [
-      for (final session in state.sessions)
-        if (session.id == paused.id)
-          session.copyWith(
-            startedAt: startedAt,
-            endsAt: endsAt,
-            outcome: SessionOutcome.active,
-            pausedAt: null,
-          )
-        else
-          session,
-    ];
-    state = state.copyWith(sessions: sessions);
-    await ref.read(focusRepositoryProvider).writeSessions(sessions);
-    await _syncSessionSignals();
-    await _clearSharedPause(paused.sharedSessionId);
+      final sessions = [
+        for (final session in state.sessions)
+          if (session.id == paused.id) resumed else session,
+      ];
+      state = state.copyWith(sessions: sessions);
+      await ref.read(focusRepositoryProvider).writeSessions(sessions);
+      await _syncSessionSignals();
+      await _clearSharedPause(paused.sharedSessionId);
+    } finally {
+      _settling = false;
+    }
+  }
+
+  /// Resumes a pause that has reached its limit, and puts the shield back.
+  Future<void> resumeIfPauseElapsed() async {
+    final paused = state.pausedSession;
+    if (paused == null || _settling || !pauseIsOver(paused, DateTime.now())) {
+      return;
+    }
+    try {
+      await resumeSession();
+    } on FocusShieldException catch (error, stack) {
+      debugPrint('Could not resume the pause: $error\n$stack');
+    }
   }
 
   /// Stops this phone and leaves the room. Everyone else keeps focusing.
@@ -1355,21 +1380,34 @@ class FocusController extends Notifier<FocusState> {
   ) async {
     try {
       FocusSession? active;
+      FocusSession? paused;
       for (final session in sessions.reversed) {
         if (session.isRunningAt(now)) {
           active = session;
           break;
         }
+        if (session.outcome == SessionOutcome.paused && paused == null) {
+          paused = session;
+        }
       }
-      if (active == null) {
-        await bridge.stopSession();
+      if (active != null) {
+        await bridge.startSession(
+          listId: active.blockListId,
+          endsAt: active.endsAt,
+          strict: false,
+        );
         return;
       }
-      await bridge.startSession(
-        listId: active.blockListId,
-        endsAt: active.endsAt,
-        strict: false,
-      );
+      final resumeAt = paused == null ? null : pauseEndsAt(paused);
+      if (paused != null && resumeAt != null && resumeAt.isAfter(now)) {
+        final pausedAt = paused.pausedAt ?? now;
+        await bridge.pauseShield(
+          resumeAt: resumeAt,
+          sessionEndsAt: paused.endsAt?.add(resumeAt.difference(pausedAt)),
+        );
+        return;
+      }
+      await bridge.stopSession();
     } catch (error, stack) {
       debugPrint('sync shields failed: $error\n$stack');
     }

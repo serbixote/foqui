@@ -16,9 +16,19 @@ Future<bool> showPauseRequestSheet(BuildContext context) {
   return _showSheet(context, const _PauseRequestSheet());
 }
 
+/// Asks before a pause starts on this phone. [minutes] is how long it can last.
+Future<bool> showPauseConfirmSheet(
+  BuildContext context, {
+  required int minutes,
+}) {
+  return _showSheet(context, _PauseConfirmSheet(minutes: minutes));
+}
+
 /// Explains that pause stays closed until the session has run long enough.
-Future<void> showPauseWaitSheet(BuildContext context) {
-  return _showInfoSheet(context, const _PauseWaitSheet());
+///
+/// [again] is true once a pause in this session has already been used.
+Future<void> showPauseWaitSheet(BuildContext context, {bool again = false}) {
+  return _showInfoSheet(context, _PauseWaitSheet(again: again));
 }
 
 /// Explains that stopping stays closed until the session has run long enough.
@@ -105,8 +115,53 @@ class _PauseRequestSheet extends StatelessWidget {
   }
 }
 
+class _PauseConfirmSheet extends StatelessWidget {
+  const _PauseConfirmSheet({required this.minutes});
+
+  final int minutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return _SheetFrame(
+      children: [
+        Text(
+          tr('pause_confirm_title'),
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          tr('pause_confirm_body', args: ['$minutes']),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+            height: 1.35,
+          ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+          child: Text(tr('pause_confirm_action')),
+        ),
+        const SizedBox(height: 4),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          child: Text(tr('end_keep')),
+        ),
+      ],
+    );
+  }
+}
+
 class _PauseWaitSheet extends StatelessWidget {
-  const _PauseWaitSheet();
+  const _PauseWaitSheet({required this.again});
+
+  final bool again;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +179,10 @@ class _PauseWaitSheet extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          tr('pause_wait_body', args: [minutes]),
+          tr(
+            again ? 'pause_wait_again_body' : 'pause_wait_body',
+            args: [minutes],
+          ),
           style: theme.textTheme.bodyMedium?.copyWith(
             color: scheme.onSurfaceVariant,
             height: 1.35,

@@ -118,7 +118,9 @@ final class FocusLiveActivityController {
       detail: string(args, key: "detail"),
       blockListName: string(args, key: "blockListName"),
       progress: number(args, key: "progress"),
-      status: string(args, key: "status")
+      status: string(args, key: "status"),
+      pauseStartedAt: date(args, key: "pauseStartedAt"),
+      pauseEndsAt: date(args, key: "pauseEndsAt")
     )
     await endAll(immediate: true, state: nil)
     if #available(iOS 16.2, *) {

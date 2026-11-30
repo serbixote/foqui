@@ -338,7 +338,7 @@ void main() {
     );
   });
 
-  test('pause is allowed only after twenty minutes', () {
+  test('pause is allowed only after twenty-five minutes', () {
     final start = DateTime(2026, 11, 18, 9);
     final running = FocusSession(
       id: 'live',
@@ -362,6 +362,109 @@ void main() {
       isTrue,
     );
   });
+
+  test('a pause lasts five minutes, or ten after fifty', () {
+    final start = DateTime(2026, 11, 18, 9);
+    FocusSession pausedAt(Duration run) {
+      return FocusSession(
+        id: 'live',
+        blockListId: 'list',
+        blockListName: 'Work',
+        startedAt: start,
+        endsAt: start.add(const Duration(hours: 2)),
+        pausedAt: start.add(run),
+        outcome: SessionOutcome.paused,
+      );
+    }
+
+    final brief = pausedAt(const Duration(minutes: 26));
+    expect(pauseEndsAt(brief), start.add(const Duration(minutes: 31)));
+    expect(
+      pauseRemaining(brief, start.add(const Duration(minutes: 26))),
+      shortPauseLength,
+    );
+
+    final halfway = pausedAt(longPauseRunLength - const Duration(seconds: 1));
+    expect(
+      pauseEndsAt(halfway)!.difference(halfway.pausedAt!),
+      shortPauseLength,
+    );
+
+    final long = pausedAt(longPauseRunLength);
+    expect(pauseEndsAt(long)!.difference(long.pausedAt!), longPauseLength);
+    expect(
+      pauseRemaining(long, long.pausedAt!.add(const Duration(minutes: 4))),
+      const Duration(minutes: 6),
+    );
+  });
+
+  test(
+    'resuming early uses the pause, and the limit uses only five minutes',
+    () {
+      final start = DateTime(2026, 11, 18, 9);
+      final pausedAt = start.add(const Duration(minutes: 30));
+      final paused = FocusSession(
+        id: 'live',
+        blockListId: 'list',
+        blockListName: 'Work',
+        startedAt: start,
+        endsAt: start.add(const Duration(minutes: 80)),
+        pausedAt: pausedAt,
+        outcome: SessionOutcome.paused,
+      );
+
+      final early = consumePause(
+        paused,
+        pausedAt.add(const Duration(minutes: 2)),
+      );
+      expect(early.outcome, SessionOutcome.active);
+      expect(early.pausedAt, isNull);
+      expect(early.startedAt, start.add(const Duration(minutes: 2)));
+      expect(early.endsAt, start.add(const Duration(minutes: 82)));
+      expect(
+        early.lastPauseRunMillis,
+        const Duration(minutes: 30).inMilliseconds,
+      );
+      expect(
+        canPauseSession(early, pausedAt.add(const Duration(minutes: 2))),
+        isFalse,
+      );
+      expect(
+        canPauseSession(
+          early,
+          early.startedAt.add(const Duration(minutes: 55)),
+        ),
+        isFalse,
+      );
+      final unlocked = early.startedAt.add(
+        const Duration(minutes: 55, milliseconds: 1),
+      );
+      expect(canPauseSession(early, unlocked), isTrue);
+      final again = early.copyWith(
+        outcome: SessionOutcome.paused,
+        pausedAt: unlocked,
+      );
+      expect(pauseEndsAt(again)!.difference(unlocked), longPauseLength);
+
+      final late = consumePause(
+        paused,
+        pausedAt.add(const Duration(minutes: 9)),
+      );
+      expect(late.startedAt, start.add(shortPauseLength));
+      expect(
+        late.endsAt,
+        start.add(const Duration(minutes: 80) + shortPauseLength),
+      );
+      expect(
+        late.lastPauseRunMillis,
+        const Duration(minutes: 30).inMilliseconds,
+      );
+      expect(
+        canPauseSession(late, pausedAt.add(const Duration(minutes: 9))),
+        isFalse,
+      );
+    },
+  );
 
   test('stopping is allowed once the session has run five minutes', () {
     final start = DateTime(2026, 11, 18, 9);
@@ -388,7 +491,7 @@ void main() {
       blockListId: 'list',
       blockListName: 'Work',
       startedAt: start,
-      endsAt: start.add(const Duration(minutes: 25)),
+      endsAt: start.add(const Duration(minutes: 45)),
       outcome: SessionOutcome.active,
       restrictive: true,
     );
@@ -990,7 +1093,7 @@ void main() {
   });
 
   test('a restrictive session can pause and still cannot be ended', () async {
-    final startedAt = DateTime.now().subtract(const Duration(minutes: 21));
+    final startedAt = DateTime.now().subtract(const Duration(minutes: 26));
     final repository = MemoryFocusRepository(
       lists: [
         BlockList(
@@ -1794,7 +1897,7 @@ void main() {
     expect(repository.sessions.single.id, 'kept');
   });
 
-  test('a session under twenty minutes cannot be paused', () async {
+  test('a session under twenty-five minutes cannot be paused', () async {
     final now = DateTime.now();
     final repository = MemoryFocusRepository(
       lists: [
@@ -1812,7 +1915,7 @@ void main() {
           id: 'live',
           blockListId: 'social',
           blockListName: 'Social',
-          startedAt: now.subtract(const Duration(minutes: 19)),
+          startedAt: now.subtract(const Duration(minutes: 24)),
           endsAt: now.add(const Duration(minutes: 26)),
           outcome: SessionOutcome.active,
         ),
@@ -1878,8 +1981,11 @@ void main() {
     expect(repository.sessions.single.outcome, SessionOutcome.paused);
   });
 
-  test('pausing holds the clock and resuming continues it', () async {
-    final startedAt = DateTime.now().subtract(const Duration(minutes: 21));
+  test('an elapsed pause resumes on its own and stays used', () async {
+    final now = DateTime.now();
+    final pausedAt = now.subtract(const Duration(minutes: 6));
+    final startedAt = pausedAt.subtract(const Duration(minutes: 30));
+    final endsAt = startedAt.add(const Duration(minutes: 90));
     final repository = MemoryFocusRepository(
       lists: [
         BlockList(
@@ -1897,7 +2003,58 @@ void main() {
           blockListId: 'social',
           blockListName: 'Social',
           startedAt: startedAt,
-          endsAt: startedAt.add(const Duration(minutes: 25)),
+          endsAt: endsAt,
+          pausedAt: pausedAt,
+          outcome: SessionOutcome.paused,
+        ),
+      ],
+    );
+    final container = ProviderContainer(
+      overrides: [
+        focusRepositoryProvider.overrideWithValue(repository),
+        focusShieldBridgeProvider.overrideWithValue(_ApprovingShield()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final resumed = container.read(focusControllerProvider).activeSession!;
+    expect(resumed.outcome, SessionOutcome.active);
+    expect(resumed.startedAt, startedAt.add(shortPauseLength));
+    expect(resumed.endsAt, endsAt.add(shortPauseLength));
+    expect(
+      resumed.lastPauseRunMillis,
+      const Duration(minutes: 30).inMilliseconds,
+    );
+    expect(canPauseSession(resumed, DateTime.now()), isFalse);
+
+    await container.read(focusControllerProvider.notifier).pauseSession();
+    expect(container.read(focusControllerProvider).pausedSession, isNull);
+    expect(
+      container.read(focusControllerProvider).activeSession?.outcome,
+      SessionOutcome.active,
+    );
+  });
+
+  test('pausing holds the clock and resuming continues it', () async {
+    final startedAt = DateTime.now().subtract(const Duration(minutes: 26));
+    final repository = MemoryFocusRepository(
+      lists: [
+        BlockList(
+          id: 'social',
+          name: 'Social',
+          applicationCount: 1,
+          categoryCount: 0,
+          webDomainCount: 0,
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+      ],
+      sessions: [
+        FocusSession(
+          id: 'live',
+          blockListId: 'social',
+          blockListName: 'Social',
+          startedAt: startedAt,
+          endsAt: startedAt.add(const Duration(minutes: 30)),
           outcome: SessionOutcome.active,
         ),
       ],
@@ -1927,6 +2084,8 @@ void main() {
     final resumed = container.read(focusControllerProvider).activeSession!;
     expect(resumed.outcome, SessionOutcome.active);
     expect(resumed.pausedAt, isNull);
+    expect(resumed.lastPauseRunMillis, isNotNull);
+    expect(canPauseSession(resumed, DateTime.now()), isFalse);
     expect(
       resumed.endsAt!.difference(resumed.startedAt),
       running.endsAt!.difference(running.startedAt),

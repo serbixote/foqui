@@ -96,7 +96,22 @@ class FocusBlockStore private constructor(
                 .putString(ACTIVE_PACKAGES, packages.toString())
                 .putString(ACTIVE_LIST, listId)
                 .putLong(ACTIVE_ENDS, ends)
+                .remove(PAUSE_UNTIL)
                 .commit()
+        }
+    }
+
+    /**
+     * Unblocks until [resumeAtMillis]. The packages stay stored, so the shield
+     * returns on its own when that time passes. [sessionEndsAtMillis] is the
+     * session end after the full pause.
+     */
+    fun pauseUntil(resumeAtMillis: Long, sessionEndsAtMillis: Long?) {
+        synchronized(lock) {
+            if (prefs.getString(ACTIVE_LIST, null) == null) return
+            val editor = prefs.edit().putLong(PAUSE_UNTIL, resumeAtMillis)
+            if (sessionEndsAtMillis != null) editor.putLong(ACTIVE_ENDS, sessionEndsAtMillis)
+            editor.commit()
         }
     }
 
@@ -106,6 +121,7 @@ class FocusBlockStore private constructor(
                 .remove(ACTIVE_PACKAGES)
                 .remove(ACTIVE_LIST)
                 .remove(ACTIVE_ENDS)
+                .remove(PAUSE_UNTIL)
                 .commit()
         }
     }
@@ -128,6 +144,8 @@ class FocusBlockStore private constructor(
 
     fun activePackages(): Set<String> {
         if (clearIfExpired()) return emptySet()
+        val pauseUntil = prefs.getLong(PAUSE_UNTIL, 0L)
+        if (pauseUntil > System.currentTimeMillis()) return emptySet()
         val raw = prefs.getString(ACTIVE_PACKAGES, null) ?: return emptySet()
         return decodePackages(raw)
     }
@@ -143,6 +161,7 @@ class FocusBlockStore private constructor(
         private const val ACTIVE_PACKAGES = "active.packages"
         private const val ACTIVE_LIST = "active.list"
         private const val ACTIVE_ENDS = "active.ends"
+        private const val PAUSE_UNTIL = "active.pauseUntil"
         private const val MINIMUM_MS = 15 * 60 * 1000L
         private val lock = Any()
 

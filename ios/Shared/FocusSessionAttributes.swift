@@ -13,6 +13,8 @@ struct FocusSessionAttributes: ActivityAttributes {
     var blockListName: String
     var progress: Double
     var status: String
+    var pauseStartedAt: Date?
+    var pauseEndsAt: Date?
   }
 
   var title: String

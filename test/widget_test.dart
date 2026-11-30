@@ -1739,7 +1739,7 @@ void main() {
     expect(find.text('In progress'), findsOneWidget);
     expect(find.text('Work'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
-    expect(find.byTooltip('You can pause after 20 minutes.'), findsOneWidget);
+    expect(find.byTooltip('You can pause after 25 minutes.'), findsOneWidget);
     expect(
       tester
           .widget<FilledButton>(find.widgetWithText(FilledButton, 'Pause'))
@@ -1752,7 +1752,7 @@ void main() {
     expect(find.text("Pause isn't available yet"), findsOneWidget);
     expect(
       find.text(
-        'You can pause once this session has been going for more than 20 minutes.',
+        'You can pause once this session has been going for more than 25 minutes.',
       ),
       findsOneWidget,
     );
@@ -1908,7 +1908,7 @@ void main() {
           id: 'live',
           blockListId: 'work',
           blockListName: 'Work',
-          startedAt: now.subtract(const Duration(minutes: 21)),
+          startedAt: now.subtract(const Duration(minutes: 26)),
           endsAt: now.add(const Duration(minutes: 24)),
           outcome: SessionOutcome.active,
           sharedSessionId: 'room',
@@ -2204,7 +2204,7 @@ void main() {
           id: 'live',
           blockListId: 'work',
           blockListName: 'Work',
-          startedAt: now.subtract(const Duration(minutes: 21)),
+          startedAt: now.subtract(const Duration(minutes: 26)),
           endsAt: now.add(const Duration(minutes: 24)),
           outcome: SessionOutcome.active,
           restrictive: true,
@@ -2246,8 +2246,28 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilledButton, 'Pause'));
     await pumpTransitions(tester);
+    expect(find.text('Pause this session?'), findsOneWidget);
+    expect(
+      find.text(
+        'Apps will be available for 5 minutes, then blocked again. Resuming early uses this pause.',
+      ),
+      findsOneWidget,
+    );
+    expect(repository.sessions.single.outcome, SessionOutcome.active);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Pause now'));
+    await pumpTransitions(tester);
     expect(repository.sessions.single.outcome, SessionOutcome.paused);
     expect(repository.sessions.single.restrictive, isTrue);
+    expect(find.text('Paused'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((widget) {
+        final text = widget is Text ? widget.data : null;
+        if (text == null) return false;
+        return text.startsWith('05:') || text.startsWith('04:');
+      }),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the session sheet opens chat and clears the new-message dot', (

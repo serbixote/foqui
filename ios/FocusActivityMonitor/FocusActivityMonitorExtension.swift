@@ -13,6 +13,11 @@ class FocusActivityMonitorExtension: DeviceActivityMonitor {
 
   override func intervalDidStart(for activity: DeviceActivityName) {
     super.intervalDidStart(for: activity)
+    if activity == FocusShieldStore.pauseActivityName {
+      FocusShieldStore.restoreActiveShield()
+      logger.notice("pause ended — shield restored")
+      return
+    }
     guard let listId = FocusShieldStore.activeListId() else {
       FocusShieldStore.clear()
       return
@@ -35,6 +40,19 @@ class FocusActivityMonitorExtension: DeviceActivityMonitor {
 
   override func intervalDidEnd(for activity: DeviceActivityName) {
     super.intervalDidEnd(for: activity)
+    if activity == FocusShieldStore.pauseActivityName {
+      if let endsAt = FocusShieldStore.activeEndsAt(), endsAt <= Date() {
+        logger.notice("pause interval ended with the session — clearing shield")
+        FocusShieldStore.endSession()
+        return
+      }
+      FocusShieldStore.restoreActiveShield()
+      if let endsAt = FocusShieldStore.activeEndsAt(),
+         endsAt.timeIntervalSinceNow >= FocusShieldStore.minimumSchedule {
+        try? FocusShieldStore.schedule(until: endsAt)
+      }
+      return
+    }
     logger.notice("interval ended — clearing shield")
     FocusShieldStore.clear()
     FocusShieldStore.clearActive()

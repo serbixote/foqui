@@ -365,10 +365,14 @@ private fun payloadFrom(args: Map<*, *>, kind: String): Payload {
     val startedAt = (args["startedAt"] as? Number)?.toLong() ?: 0L
     val endsAt = (args["endsAt"] as? Number)?.toLong() ?: 0L
     val progress = args["progress"] as? Number
+    val pauseStartedAt = (args["pauseStartedAt"] as? Number)?.toLong() ?: 0L
+    val pauseEndsAt = (args["pauseEndsAt"] as? Number)?.toLong() ?: 0L
     val now = System.currentTimeMillis()
     val timed = startedAt > 0L && endsAt > startedAt
+    val pauseCountdown = kind == "paused" && pauseEndsAt > now && pauseEndsAt > pauseStartedAt
     val mode = when {
         kind == "running" && timed && endsAt > now -> MODE_LIVE
+        pauseCountdown -> MODE_LIVE
         kind == "paused" && timed && progress != null -> MODE_FROZEN
         else -> MODE_NONE
     }
@@ -380,13 +384,13 @@ private fun payloadFrom(args: Map<*, *>, kind: String): Payload {
     return Payload(
         title = args["title"] as? String ?: "",
         emoji = args["emoji"] as? String ?: "",
-        detail = args["detail"] as? String ?: "",
+        detail = if (pauseCountdown) "" else args["detail"] as? String ?: "",
         blocking = args["blockingTitle"] as? String ?: "",
         listName = args["blockListName"] as? String ?: "",
         status = args["status"] as? String ?: "",
         channelName = args["countdownChannel"] as? String ?: "Focus session",
-        startedAt = startedAt,
-        endsAt = endsAt,
+        startedAt = if (pauseCountdown) pauseStartedAt else startedAt,
+        endsAt = if (pauseCountdown) pauseEndsAt else endsAt,
         mode = mode,
         frozen = frozen,
     )
