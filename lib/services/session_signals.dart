@@ -100,6 +100,45 @@ class SessionCue {
   }
 }
 
+/// Prize and celebration marks for a finished session.
+const prizeEmojis = <String>['🏆', '🥇', '🏅', '🎖️', '🎉', '🥳', '🎊'];
+
+/// Congratulation lines for a finished session. Each one names the label.
+const sessionAlertTitles = <String>[
+  'session_alert_title_0',
+  'session_alert_title_1',
+  'session_alert_title_2',
+  'session_alert_title_3',
+  'session_alert_title_4',
+  'session_alert_title_5',
+];
+
+/// One mark for [sessionId]. The same session keeps it, so a reschedule
+/// does not swap the emoji.
+String prizeEmojiFor(String sessionId) {
+  return prizeEmojis[_variantIndex(sessionId, prizeEmojis.length, 17)];
+}
+
+/// The congratulation for [sessionId], with its prize mark.
+String finishedAlertTitle(String sessionId, String label) {
+  final key =
+      sessionAlertTitles[_variantIndex(
+        sessionId,
+        sessionAlertTitles.length,
+        97,
+      )];
+  return '${tr(key, args: [label])} ${prizeEmojiFor(sessionId)}';
+}
+
+int _variantIndex(String id, int length, int salt) {
+  if (id.isEmpty || length <= 1) return 0;
+  var hash = salt & 0x7fffffff;
+  for (final unit in id.codeUnits) {
+    hash = (hash * 31 + unit) & 0x7fffffff;
+  }
+  return hash % length;
+}
+
 /// Stable notification id for [sessionId]. Dart's [String.hashCode] changes
 /// between runs, so a later schedule would not replace the one already armed.
 int notificationIdFor(String sessionId) {
@@ -289,7 +328,7 @@ _Copy _copy(FocusSession? session, List<FocusLabel> labels) {
   return _Copy(
     title: title,
     emoji: label?.emoji ?? '',
-    finishedTitle: tr('session_alert_title'),
+    finishedTitle: finishedAlertTitle(session?.id ?? '', title),
     finishedBody: tr('session_alert_body'),
     focusingTitle: tr('session_focusing'),
     alertChannel: tr('session_alert_channel'),

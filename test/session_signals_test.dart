@@ -53,6 +53,17 @@ void main() {
     expect(alertActionFor(first, now), AlertAction.schedule);
     expect(first.endsAt, firstEnd);
     expect(first.blockListName, 'Social');
+    expect(
+      first.finishedTitle,
+      finishedAlertTitle(first.sessionId, 'Focus Time'),
+    );
+    expect(prizeEmojis, contains(prizeEmojiFor(first.sessionId)));
+    expect(prizeEmojiFor(first.sessionId), prizeEmojiFor(replaced.sessionId));
+    expect(
+      finishedAlertTitle(first.sessionId, 'Focus Time'),
+      finishedAlertTitle(replaced.sessionId, 'Focus Time'),
+    );
+    expect(first.finishedBody, 'Your apps are available again.');
     expect(first.blockingTitle, 'foqui is blocking distracting apps');
     expect(first.startedAt, isNotNull);
     expect(first.progress, closeTo(25 / 45, 0.001));
@@ -64,6 +75,22 @@ void main() {
     );
     expect(notificationIdFor('session'), isNot(notificationIdFor('other')));
     expect(notificationIdFor('session'), notificationIdFor('session'));
+  });
+
+  test('finished alerts rotate congratulations and prize marks', () {
+    final cheers = <String>{};
+    final emojis = <String>{};
+    for (var i = 0; i < 24; i++) {
+      final id = 'session-$i';
+      final title = finishedAlertTitle(id, 'Focus Time');
+      expect(title, finishedAlertTitle(id, 'Focus Time'));
+      expect(title, contains('Focus Time '));
+      cheers.add(title.split(' Focus Time ').first);
+      emojis.add(prizeEmojiFor(id));
+    }
+    expect(cheers.length, greaterThan(1));
+    expect(emojis.length, greaterThan(1));
+    expect(emojis, everyElement(isIn(prizeEmojis)));
   });
 
   test(
