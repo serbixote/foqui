@@ -443,10 +443,12 @@ class _NotificationBanner extends ConsumerWidget {
         tr('home_notifications_needed'),
       ),
     };
-    final retry = status == NotificationPermission.unknown;
-    final action = retry
+    final denied = status == NotificationPermission.denied;
+    final action = denied
+        ? tr('home_open_settings')
+        : status == NotificationPermission.unknown
         ? tr('screen_time_try_again')
-        : tr('home_open_settings');
+        : tr('home_allow_screen_time');
 
     return _PermissionCard(
       icon: CupertinoIcons.bell_fill,
@@ -455,11 +457,11 @@ class _NotificationBanner extends ConsumerWidget {
       detail: detail,
       action: action,
       onPressed: () async {
-        if (retry) {
-          await ref.read(notificationPermissionProvider.notifier).request();
+        if (denied) {
+          await ref.read(notificationAccessProvider).openSettings();
           return;
         }
-        await ref.read(notificationAccessProvider).openSettings();
+        await ref.read(notificationPermissionProvider.notifier).request();
       },
     );
   }

@@ -249,7 +249,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.widgetWithText(FilledButton, 'Allow Screen Time permissions'),
+      find.widgetWithText(FilledButton, 'Request Permissions'),
       findsOneWidget,
     );
 
@@ -257,7 +257,8 @@ void main() {
     await pumpTransitions(tester);
 
     expect(find.text('Duration'), findsNothing);
-    expect(find.text('Allow Screen Time permissions'), findsWidgets);
+    expect(find.text('Required Permissions'), findsOneWidget);
+    expect(find.text('Request Permissions'), findsWidgets);
     expect(
       find.textContaining('those permissions are the only way that happens.'),
       findsOneWidget,
@@ -266,19 +267,7 @@ void main() {
       find.text(
         'Apps, categories, and websites on your block list stay shielded.',
       ),
-      findsOneWidget,
-    );
-    expect(
-      find.text(
-        'They stay blocked until the timer ends, even after you leave Foqui.',
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.text(
-        'Screen Time permissions are only used for the lists you choose.',
-      ),
-      findsOneWidget,
+      findsNothing,
     );
   });
 
@@ -308,7 +297,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.widgetWithText(FilledButton, 'Open Settings'),
+        find.widgetWithText(FilledButton, 'Request Permissions'),
         findsOneWidget,
       );
 
@@ -316,10 +305,27 @@ void main() {
       await pumpTransitions(tester);
 
       expect(find.text('Duration'), findsNothing);
-      expect(find.text('Allow notifications'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Open Settings'), findsWidgets);
+      expect(find.text('Required Permissions'), findsOneWidget);
       expect(
-        find.textContaining('notifications are the only way that happens.'),
+        find.widgetWithText(FilledButton, 'Request Permissions'),
+        findsWidgets,
+      );
+      expect(
+        find.textContaining('Notifications are the only way that happens.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate((widget) {
+          if (widget is! Text || widget.textSpan is! TextSpan) return false;
+          final span = widget.textSpan! as TextSpan;
+          return span.children?.any(
+                (child) =>
+                    child is TextSpan &&
+                    child.text == 'Notifications' &&
+                    child.style?.fontWeight == FontWeight.w700,
+              ) ??
+              false;
+        }),
         findsOneWidget,
       );
       expect(find.text('You hear when a timed session ends.'), findsNothing);

@@ -1,6 +1,7 @@
 import ActivityKit
 import Flutter
 import Foundation
+import UIKit
 import UserNotifications
 
 /// Starts, updates, and ends the focus Live Activity. The session rules stay
@@ -23,10 +24,25 @@ final class FocusLiveActivityPlugin: NSObject, FlutterPlugin {
       notificationPermission(result)
     case "markNotificationPrompted":
       result(nil)
+    case "openAppSettings":
+      openAppSettings(result)
     case "sync":
       sync(call, result)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// Settings page for this app, where its permissions are listed.
+  private func openAppSettings(_ result: @escaping FlutterResult) {
+    guard let url = URL(string: UIApplication.openSettingsURLString) else {
+      result(false)
+      return
+    }
+    DispatchQueue.main.async {
+      UIApplication.shared.open(url, options: [:]) { opened in
+        result(opened)
+      }
     }
   }
 

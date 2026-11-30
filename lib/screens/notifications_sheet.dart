@@ -115,11 +115,13 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet>
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    copy.body,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.35,
+                  Text.rich(
+                    TextSpan(
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.35,
+                      ),
+                      children: _emphasized(copy.body),
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -147,6 +149,29 @@ class _NotificationsSheetState extends ConsumerState<NotificationsSheet>
       ),
     );
   }
+}
+
+final _emphasis = RegExp(r'\*\*(.+?)\*\*');
+
+List<TextSpan> _emphasized(String text) {
+  final spans = <TextSpan>[];
+  var start = 0;
+  for (final match in _emphasis.allMatches(text)) {
+    if (match.start > start) {
+      spans.add(TextSpan(text: text.substring(start, match.start)));
+    }
+    spans.add(
+      TextSpan(
+        text: match.group(1),
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+    );
+    start = match.end;
+  }
+  if (start < text.length) {
+    spans.add(TextSpan(text: text.substring(start)));
+  }
+  return spans;
 }
 
 class _NotificationCopy {
@@ -180,8 +205,8 @@ _NotificationCopy _copyFor(NotificationPermission status) {
     _ => _NotificationCopy(
       title: tr('notifications_sheet_title'),
       body: tr('notifications_sheet_body'),
-      action: tr('home_open_settings'),
-      openSettings: true,
+      action: tr('home_allow_screen_time'),
+      openSettings: false,
     ),
   };
 }

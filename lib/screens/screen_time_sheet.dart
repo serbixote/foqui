@@ -122,24 +122,14 @@ class _ScreenTimeSheetState extends ConsumerState<ScreenTimeSheet>
                       height: 1.35,
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  _Point(
-                    blocksWithAccessibility
-                        ? 'android_point_list'
-                        : 'screen_time_point_list',
-                  ),
-                  const SizedBox(height: 12),
-                  _Point(
-                    blocksWithAccessibility
-                        ? 'android_point_timer'
-                        : 'screen_time_point_timer',
-                  ),
-                  const SizedBox(height: 12),
-                  _Point(
-                    blocksWithAccessibility
-                        ? 'android_point_scope'
-                        : 'screen_time_point_scope',
-                  ),
+                  if (blocksWithAccessibility) ...[
+                    const SizedBox(height: 18),
+                    const _Point('android_point_list'),
+                    const SizedBox(height: 12),
+                    const _Point('android_point_timer'),
+                    const SizedBox(height: 12),
+                    const _Point('android_point_scope'),
+                  ],
                   const SizedBox(height: 22),
                   FilledButton(
                     onPressed: _busy ? null : () => _allow(copy.openSettings),

@@ -10,7 +10,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.os.Handler
 import android.os.Looper
 import androidx.core.app.ActivityCompat
@@ -69,8 +71,28 @@ class SessionSignalsPlugin(
                 prefs.edit().putBoolean("prompted", true).apply()
                 result.success(null)
             }
+            "openAppSettings" -> result.success(openAppSettings())
             "sync" -> syncSession(call, result)
             else -> result.notImplemented()
+        }
+    }
+
+    /** App info page, where this app's permissions are listed. */
+    private fun openAppSettings(): Boolean {
+        val activity = activityRef.get()
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+        }
+        return try {
+            if (activity != null && !activity.isFinishing) {
+                activity.startActivity(intent)
+            } else {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+            }
+            true
+        } catch (_: RuntimeException) {
+            false
         }
     }
 

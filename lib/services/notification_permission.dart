@@ -116,17 +116,9 @@ class NotificationAccess {
   Future<bool> openSettings() async {
     if (!_supported) return false;
     try {
-      await ensureLocalNotificationsReady(_notifications);
+      return await _channel.invokeMethod<bool>('openAppSettings') ?? false;
     } catch (error, stack) {
-      debugPrint('Could not prepare notifications: $error\n$stack');
-    }
-    try {
-      final opened = Platform.isIOS
-          ? await _ios?.openAppNotificationSettings()
-          : await _android?.openAppNotificationSettings();
-      return opened ?? false;
-    } catch (error, stack) {
-      debugPrint('Could not open notification settings: $error\n$stack');
+      debugPrint('Could not open app settings: $error\n$stack');
       return false;
     }
   }
