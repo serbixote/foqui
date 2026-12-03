@@ -1,6 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
 import Footer from "../components/Footer.astro";
+import Nav from "../components/Nav.astro";
+import PostList from "../components/PostList.astro";
+import { getPosts } from "../lib/posts";
 
 const description =
   "Foqui is an app blocker for study sessions, deep work, and family time. Block distracting apps on your own, or share a link so others join the same session.";
@@ -20,6 +23,7 @@ const jsonLd = {
   },
 };
 
+const posts = await getPosts();
 const appStoreUrl = "https://apps.apple.com/app/foqui";
 const playStoreUrl =
   "https://play.google.com/store/apps/details?id=foqui.theboringbuilders.xyz";
@@ -30,9 +34,7 @@ const playStoreUrl =
   description={description}
   jsonLd={jsonLd}
 >
-  <header class="nav">
-    <a class="brand" href="/">Foqui</a>
-  </header>
+  <Nav />
 
   <main id="content">
     <section class="hero">
@@ -257,6 +259,13 @@ const playStoreUrl =
             </dd>
           </div>
         </dl>
+      </div>
+    </section>
+
+    <section class="section" id="blog">
+      <div class="wrap">
+        <h2><a class="section-link" href="/blog">Blog</a></h2>
+        <PostList posts={posts} heading="h3" />
       </div>
     </section>
 

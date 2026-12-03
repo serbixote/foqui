@@ -2,6 +2,8 @@
 
 The marketing page at [foqui.theboringbuilders.xyz](https://foqui.theboringbuilders.xyz). Astro builds `web/src` into `web/dist`. Files in `web/public` are copied as-is, including the invite fallback (`join.html`) and Apple's association file.
 
+Posts live in `web/src/content/blog` as Markdown. The index is `/blog`, each post is `/blog/<file-name>`, and `/rss.xml` lists them. A new file is picked up by the sitemap on the next build. The landing page links the latest posts.
+
 Needs Node 20 or newer.
 
 ## Run it locally

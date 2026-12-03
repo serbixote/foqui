@@ -3,6 +3,14 @@ import sitemap from "@astrojs/sitemap";
 
 export default defineConfig({
   site: "https://foqui.theboringbuilders.xyz",
-  integrations: [sitemap()],
+  trailingSlash: "never",
+  build: {
+    format: "file",
+  },
+  integrations: [
+    sitemap({
+      filter: (page) => !page.includes("/404"),
+    }),
+  ],
   compressHTML: true,
 });

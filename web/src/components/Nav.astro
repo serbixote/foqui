@@ -1,0 +1,13 @@
+---
+import { publicPath } from "../lib/site";
+
+const path = publicPath(Astro.url.pathname);
+const onBlog = path === "/blog" || path.startsWith("/blog/");
+---
+
+<header class="nav">
+  <a class="brand" href="/">Foqui</a>
+  <nav class="nav-links" aria-label="Primary">
+    <a href="/blog" aria-current={onBlog ? "page" : undefined}>Blog</a>
+  </nav>
+</header>
