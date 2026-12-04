@@ -257,6 +257,8 @@
   "session_alert_body_3": "Bloqueo terminado.",
   "session_alert_body_4": "Nada está bloqueado.",
   "session_alert_body_5": "Disfruta tus apps.",
+  "celebration_start": "Empezar una sesión nueva",
+  "celebration_dismiss": "Cerrar",
   "session_alert_channel": "Sesión terminada",
   "session_countdown_channel": "Sesión de enfoque",
   "session_focusing": "Enfocando",

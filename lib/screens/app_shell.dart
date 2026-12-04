@@ -6,6 +6,7 @@ import '../widgets/floating_tab_bar.dart';
 import '../widgets/session_bar_button.dart';
 import '../widgets/session_live_activity.dart';
 import 'block_lists_screen.dart';
+import 'celebration_sheet.dart';
 import 'friends_screen.dart';
 import 'home_screen.dart';
 import 'sign_in_screen.dart';
@@ -96,6 +97,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               child: SessionBarButton(),
             ),
             const Positioned.fill(child: SessionLiveActivity()),
+            const Positioned(width: 0, height: 0, child: CelebrationPrompt()),
           ],
         ),
       ),

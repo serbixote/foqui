@@ -18,9 +18,11 @@ import 'package:foqui/screens/block_lists_screen.dart';
 import 'package:foqui/screens/home_screen.dart';
 import 'package:foqui/services/focus_shield_bridge.dart';
 import 'package:foqui/services/notification_permission.dart';
-import 'package:foqui/widgets/screen_header.dart';
+import 'package:foqui/services/session_signals.dart';
 import 'package:foqui/state/auth.dart';
+import 'package:foqui/state/celebration.dart';
 import 'package:foqui/state/focus_controller.dart';
+import 'package:foqui/widgets/screen_header.dart';
 import 'package:foqui/widgets/block_list_app_line.dart';
 import 'package:foqui/theme/app_theme.dart';
 import 'package:foqui/widgets/session_live_activity.dart';
@@ -76,6 +78,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await EasyLocalization.ensureInitialized();
     await loadEnglishCatalog();
+  });
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
   });
 
   testWidgets('home stays on the loading screen until focus data arrives', (
@@ -2375,6 +2381,121 @@ void main() {
     expect(find.text('Members (2)').hitTestable(), findsOneWidget);
     expect(find.byKey(const Key('chat-unread')), findsNothing);
   });
+
+  testWidgets('a finished session is celebrated when you come back', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final session = _celebratedSession(
+      id: 'just-finished',
+      stoppedAt: DateTime.now(),
+    );
+
+    Future<void> pumpHome() async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authProvider.overrideWith(LoggedInAuthNotifier.new),
+            focusRepositoryProvider.overrideWithValue(
+              MemoryFocusRepository(sessions: [session]),
+            ),
+          ],
+          child: const FoquiApp(),
+        ),
+      );
+      await pumpCelebration(tester);
+    }
+
+    await pumpHome();
+
+    expect(find.byKey(const Key('celebration-sheet')), findsOneWidget);
+    expect(find.text(finishedAlertHeading(session.id)), findsOneWidget);
+    expect(find.text(prizeEmojiFor(session.id)), findsOneWidget);
+    expect(find.text(finishedAlertBody(session.id)), findsOneWidget);
+    expect(find.text('📚'), findsOneWidget);
+    expect(find.text('Study session'), findsOneWidget);
+    expect(find.text('40 min'), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, 'Start a new session'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(TextButton, 'Dismiss'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Dismiss'));
+    await pumpTransitions(tester);
+
+    expect(find.byKey(const Key('celebration-sheet')), findsNothing);
+    expect(find.text('Recent sessions'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(celebrationSeededKey('test-user')), isTrue);
+    expect(prefs.getString(celebrationSeenKey('test-user')), session.id);
+
+    await pumpHome();
+    expect(find.byKey(const Key('celebration-sheet')), findsNothing);
+    expect(find.text('Recent sessions'), findsOneWidget);
+  });
+
+  testWidgets('the celebration can start another session', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(LoggedInAuthNotifier.new),
+          focusRepositoryProvider.overrideWithValue(
+            MemoryFocusRepository(
+              sessions: [
+                _celebratedSession(id: 'again', stoppedAt: DateTime.now()),
+              ],
+            ),
+          ),
+        ],
+        child: const FoquiApp(),
+      ),
+    );
+    await pumpCelebration(tester);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Start a new session'));
+    await pumpTransitions(tester);
+    await pumpTransitions(tester);
+
+    expect(find.byKey(const Key('celebration-sheet')), findsNothing);
+    expect(find.text('Duration'), findsOneWidget);
+    expect(find.text('Dismiss'), findsNothing);
+  });
+
+  testWidgets('an older finished session stays quiet', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final stopped = DateTime.now().subtract(
+      celebrationFirstLook + const Duration(minutes: 5),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(LoggedInAuthNotifier.new),
+          focusRepositoryProvider.overrideWithValue(
+            MemoryFocusRepository(
+              sessions: [_celebratedSession(id: 'older', stoppedAt: stopped)],
+            ),
+          ),
+        ],
+        child: const FoquiApp(),
+      ),
+    );
+    await pumpCelebration(tester);
+
+    expect(find.byKey(const Key('celebration-sheet')), findsNothing);
+    expect(find.text('Recent sessions'), findsOneWidget);
+    expect(find.text('Start a new session'), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(celebrationSeededKey('test-user')), isTrue);
+    expect(prefs.getString(celebrationSeenKey('test-user')), 'older');
+  });
 }
 
 final _missingRed = FoquiColors.destructive.withValues(alpha: 0.55);
@@ -2428,6 +2549,29 @@ Future<void> pickLabelIcon(
   await tester.enterText(find.byKey(const Key('label-icon-search')), query);
   await tester.pump();
   await tester.tap(find.byKey(Key('label-icon-$icon')));
+  await pumpTransitions(tester);
+}
+
+FocusSession _celebratedSession({
+  required String id,
+  required DateTime stoppedAt,
+}) {
+  return FocusSession(
+    id: id,
+    blockListId: 'social',
+    blockListName: 'Social',
+    startedAt: stoppedAt.subtract(const Duration(minutes: 40)),
+    endsAt: stoppedAt,
+    stoppedAt: stoppedAt,
+    outcome: SessionOutcome.completed,
+    labelId: 'study-session',
+  );
+}
+
+Future<void> pumpCelebration(WidgetTester tester) async {
+  await settleApp(tester);
+  // The sheet is pushed on the frame after the session list settles.
+  await tester.pump();
   await pumpTransitions(tester);
 }
 
