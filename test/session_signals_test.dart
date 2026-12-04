@@ -53,17 +53,18 @@ void main() {
     expect(alertActionFor(first, now), AlertAction.schedule);
     expect(first.endsAt, firstEnd);
     expect(first.blockListName, 'Social');
-    expect(
-      first.finishedTitle,
-      finishedAlertTitle(first.sessionId, 'Focus Time'),
-    );
+    expect(first.finishedTitle, finishedAlertTitle(first.sessionId));
     expect(prizeEmojis, contains(prizeEmojiFor(first.sessionId)));
     expect(prizeEmojiFor(first.sessionId), prizeEmojiFor(replaced.sessionId));
     expect(
-      finishedAlertTitle(first.sessionId, 'Focus Time'),
-      finishedAlertTitle(replaced.sessionId, 'Focus Time'),
+      finishedAlertTitle(first.sessionId),
+      finishedAlertTitle(replaced.sessionId),
     );
-    expect(first.finishedBody, 'Your apps are available again.');
+    expect(first.finishedBody, finishedAlertBody(first.sessionId));
+    expect(
+      finishedAlertBody(first.sessionId),
+      finishedAlertBody(replaced.sessionId),
+    );
     expect(first.blockingTitle, 'foqui is blocking distracting apps');
     expect(first.startedAt, isNotNull);
     expect(first.progress, closeTo(25 / 45, 0.001));
@@ -79,16 +80,24 @@ void main() {
 
   test('finished alerts rotate congratulations and prize marks', () {
     final cheers = <String>{};
+    final bodies = <String>{};
     final emojis = <String>{};
     for (var i = 0; i < 24; i++) {
       final id = 'session-$i';
-      final title = finishedAlertTitle(id, 'Focus Time');
-      expect(title, finishedAlertTitle(id, 'Focus Time'));
-      expect(title, contains('Focus Time '));
-      cheers.add(title.split(' Focus Time ').first);
-      emojis.add(prizeEmojiFor(id));
+      final title = finishedAlertTitle(id);
+      final body = finishedAlertBody(id);
+      final emoji = prizeEmojiFor(id);
+      expect(title, finishedAlertTitle(id));
+      expect(body, finishedAlertBody(id));
+      expect(title, endsWith(' $emoji'));
+      expect(title, isNot(contains('Focus Time')));
+      expect(body.length, lessThan(28));
+      cheers.add(title.substring(0, title.length - emoji.length).trim());
+      bodies.add(body);
+      emojis.add(emoji);
     }
     expect(cheers.length, greaterThan(1));
+    expect(bodies.length, greaterThan(1));
     expect(emojis.length, greaterThan(1));
     expect(emojis, everyElement(isIn(prizeEmojis)));
   });

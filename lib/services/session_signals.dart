@@ -112,7 +112,7 @@ class SessionCue {
 /// Prize and celebration marks for a finished session.
 const prizeEmojis = <String>['🏆', '🥇', '🏅', '🎖️', '🎉', '🥳', '🎊'];
 
-/// Congratulation lines for a finished session. Each one names the label.
+/// Congratulation lines for a finished session.
 const sessionAlertTitles = <String>[
   'session_alert_title_0',
   'session_alert_title_1',
@@ -128,15 +128,41 @@ String prizeEmojiFor(String sessionId) {
   return prizeEmojis[_variantIndex(sessionId, prizeEmojis.length, 17)];
 }
 
-/// The congratulation for [sessionId], with its prize mark.
-String finishedAlertTitle(String sessionId, String label) {
+/// The congratulation for [sessionId], without the prize mark.
+String finishedAlertHeading(String sessionId) {
   final key =
       sessionAlertTitles[_variantIndex(
         sessionId,
         sessionAlertTitles.length,
         97,
       )];
-  return '${tr(key, args: [label])} ${prizeEmojiFor(sessionId)}';
+  return tr(key);
+}
+
+/// The congratulation for [sessionId], with its prize mark.
+String finishedAlertTitle(String sessionId) {
+  return '${finishedAlertHeading(sessionId)} ${prizeEmojiFor(sessionId)}';
+}
+
+/// Short lines under a finished-session cheer. Each one fits on one row.
+const sessionAlertBodies = <String>[
+  'session_alert_body_0',
+  'session_alert_body_1',
+  'session_alert_body_2',
+  'session_alert_body_3',
+  'session_alert_body_4',
+  'session_alert_body_5',
+];
+
+/// The body for [sessionId]. A reschedule keeps the same line.
+String finishedAlertBody(String sessionId) {
+  final key =
+      sessionAlertBodies[_variantIndex(
+        sessionId,
+        sessionAlertBodies.length,
+        53,
+      )];
+  return tr(key);
 }
 
 int _variantIndex(String id, int length, int salt) {
@@ -333,8 +359,8 @@ _Copy _copy(FocusSession? session, List<FocusLabel> labels) {
   return _Copy(
     title: title,
     emoji: label?.emoji ?? '',
-    finishedTitle: finishedAlertTitle(session?.id ?? '', title),
-    finishedBody: tr('session_alert_body'),
+    finishedTitle: finishedAlertTitle(session?.id ?? ''),
+    finishedBody: finishedAlertBody(session?.id ?? ''),
     focusingTitle: tr('session_focusing'),
     alertChannel: tr('session_alert_channel'),
     countdownChannel: tr('session_countdown_channel'),
