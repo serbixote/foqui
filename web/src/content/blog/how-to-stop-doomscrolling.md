@@ -76,4 +76,4 @@ The first time feels theatrical. Each repeat makes the session shorter, because 
 
 A shame list of screen-time hours describes the day you already had. It does not change the next reach. A new notes app does not touch this habit. Deleting every account in one mood, then rebuilding the home screen the next time you are bored, resets the counter and leaves the gesture in place.
 
-Keep the friction that survived a normal Tuesday. That is the version worth keeping. If the leak is the workday rather than the late feed, [5 best productivity apps in 2026](/blog/best-productivity-apps) is about the stack around the work itself: a list, notes, a calendar, and a way to protect the hour.
+Keep the friction that survived a normal Tuesday. That is the version worth keeping. If the leak is the workday rather than the late feed, [4 best productivity apps in 2027](/blog/best-productivity-apps) is about the stack around the work itself: a list, notes, a calendar, and a way to protect the hour.

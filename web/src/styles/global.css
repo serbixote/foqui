@@ -429,6 +429,11 @@ h3 {
   font-size: 14px;
 }
 
+main:has(> .article) > .footer,
+main:has(> .page-head) > .footer {
+  width: min(720px, calc(100% - 48px));
+}
+
 .footer p {
   margin: 0;
 }
@@ -488,7 +493,7 @@ h3 {
 }
 
 .page-head {
-  width: min(1040px, calc(100% - 48px));
+  width: min(720px, calc(100% - 48px));
   margin: 0 auto;
   padding: 3.5rem 0 4.5rem;
 }
@@ -506,7 +511,7 @@ h3 {
 }
 
 .article {
-  width: min(1040px, calc(100% - 48px));
+  width: min(720px, calc(100% - 48px));
   margin: 0 auto;
   padding: 2.75rem 0 4.5rem;
 }
@@ -660,6 +665,35 @@ h3 {
   color: var(--violet);
   font-weight: 600;
   text-underline-offset: 3px;
+}
+
+.prose img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 1.15rem;
+  border-radius: 16px;
+}
+
+.prose .app-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  column-gap: 28px;
+  align-items: start;
+  margin-top: 2.75rem;
+  scroll-margin-top: 24px;
+}
+
+.prose .app-row h2 {
+  margin-top: 0;
+}
+
+.prose .app-row img {
+  width: 76px;
+  height: 76px;
+  margin: 2px 0 0;
+  border-radius: 0;
+  object-fit: contain;
 }
 
 .prose strong {
@@ -885,8 +919,20 @@ h3 {
   .hero,
   .section,
   .page-head,
-  .article {
+  .article,
+  main:has(> .article) > .footer,
+  main:has(> .page-head) > .footer {
     width: min(1040px, calc(100% - 40px));
+  }
+
+  .prose .app-row img {
+    width: 56px;
+    height: 56px;
+  }
+
+  .prose .app-row {
+    grid-template-columns: minmax(0, 1fr) 56px;
+    column-gap: 16px;
   }
 
   .footer,
