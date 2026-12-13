@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -282,6 +283,7 @@ class _SignInSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final offerApple = defaultTargetPlatform != TargetPlatform.android;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, kSheetBottomPadding),
@@ -291,14 +293,16 @@ class _SignInSheet extends StatelessWidget {
           const SheetGrabber(),
           SheetHeader(title: tr('sign_in_title')),
           const SizedBox(height: 8),
-          _SignInButton(
-            label: tr('sign_in_apple'),
-            icon: const Icon(Icons.apple, size: 22),
-            background: isDark ? Colors.white : Colors.black,
-            foreground: isDark ? Colors.black : Colors.white,
-            onPressed: () => Navigator.pop(context, _SignInMethod.apple),
-          ),
-          const SizedBox(height: 12),
+          if (offerApple) ...[
+            _SignInButton(
+              label: tr('sign_in_apple'),
+              icon: const Icon(Icons.apple, size: 22),
+              background: isDark ? Colors.white : Colors.black,
+              foreground: isDark ? Colors.black : Colors.white,
+              onPressed: () => Navigator.pop(context, _SignInMethod.apple),
+            ),
+            const SizedBox(height: 12),
+          ],
           _SignInButton(
             label: tr('sign_in_google'),
             icon: const Text(
