@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "foqui.theboringbuilders.xyz",
+      "sha256_cert_fingerprints": [
+        "BB:E7:78:66:FC:C2:33:3A:0B:46:4F:FD:AD:CE:34:11:E3:4C:DC:B0:E8:5D:0B:02:7F:DB:E4:4D:47:C7:4A:56",
+        "BB:84:04:F3:D4:50:6C:54:A6:06:6B:1E:D4:16:31:C0:1A:17:AE:C1:C8:51:35:DE:AE:73:76:31:BD:0F:C3:56"
+      ]
+    }
+  }
+]
