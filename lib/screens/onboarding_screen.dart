@@ -24,8 +24,8 @@ import 'sign_out_sheet.dart';
 const _usernamePause = Duration(milliseconds: 400);
 const _stepDuration = Duration(milliseconds: 320);
 const _stepTravel = 0.18;
-const _introLead = Duration(milliseconds: 280);
-const _introNext = Duration(milliseconds: 200);
+const _introLead = Duration(milliseconds: 180);
+const _introNext = Duration(milliseconds: 140);
 const _introBlink = Duration(milliseconds: 530);
 
 const _introParagraphKeys = [
@@ -925,11 +925,11 @@ class _IntroMessageState extends State<_IntroMessage> {
     final next = index + 1 < text.length ? text[index + 1] : '';
     if ((char == '.' || char == '!' || char == '?') &&
         (next.isEmpty || next == ' ')) {
-      return const Duration(milliseconds: 280);
+      return const Duration(milliseconds: 180);
     }
-    if (char == ',') return const Duration(milliseconds: 150);
-    if (char == ' ') return const Duration(milliseconds: 28);
-    return Duration(milliseconds: 42 + char.codeUnitAt(0) % 3 * 12);
+    if (char == ',') return const Duration(milliseconds: 100);
+    if (char == ' ') return const Duration(milliseconds: 18);
+    return Duration(milliseconds: 28 + char.codeUnitAt(0) % 3 * 8);
   }
 
   void _settle() {
