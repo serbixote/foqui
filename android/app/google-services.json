@@ -38,6 +38,14 @@
           }
         },
         {
+          "client_id": "486004582512-t1t9k8h45fh9h3gb6459rvcfj45toon3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "foqui.theboringbuilders.xyz",
+            "certificate_hash": "b8c020d78557735084f4cbbfde02cbbbb3e54927"
+          }
+        },
+        {
           "client_id": "486004582512-8f8sftr498gjgopvs178ljgn285c3rjb.apps.googleusercontent.com",
           "client_type": 3
         }
