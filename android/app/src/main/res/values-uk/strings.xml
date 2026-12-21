@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Під час сесії Foqui помічає, коли ви відкриваєте програму зі списку блокування, і показує екран блокування. Він не читає вміст екрана.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Вибрати програми</string>
+    <string name="picker_search">Пошук</string>
+    <string name="picker_cancel">Скасувати</string>
+    <string name="picker_done">Готово</string>
+    <string name="picker_empty">Немає програм для показу</string>
+    <string name="picker_loading">Завантаження програм</string>
+    <string name="shield_blocking">Foqui блокує цю програму під час вашої сесії.</string>
+    <string name="shield_until_finish">Я повернуся, коли ви закінчите.</string>
+    <string name="shield_timed">Я повернуся о %1$s.</string>
+    <string name="shield_open">Відкрити Foqui</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">ਸੈਸ਼ਨ ਦੌਰਾਨ, ਜਦੋਂ ਤੁਸੀਂ ਬਲਾਕ ਕਰਨ ਲਈ ਚੁਣੀ ਐਪ ਖੋਲ੍ਹਦੇ ਹੋ ਤਾਂ Foqui ਇਸਨੂੰ ਪਛਾਣ ਕੇ ਬਲਾਕ ਸਕਰੀਨ ਵਿਖਾਉਂਦਾ ਹੈ। ਇਹ ਸਕਰੀਨ ਉੱਤੇ ਜੋ ਹੈ ਉਹ ਨਹੀਂ ਪੜ੍ਹਦਾ।</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">ਐਪਾਂ ਚੁਣੋ</string>
+    <string name="picker_search">ਖੋਜੋ</string>
+    <string name="picker_cancel">ਰੱਦ ਕਰੋ</string>
+    <string name="picker_done">ਹੋ ਗਿਆ</string>
+    <string name="picker_empty">ਵਿਖਾਉਣ ਲਈ ਕੋਈ ਐਪ ਨਹੀਂ</string>
+    <string name="picker_loading">ਐਪਾਂ ਲੋਡ ਹੋ ਰਹੀਆਂ ਹਨ</string>
+    <string name="shield_blocking">ਤੁਹਾਡੇ ਸੈਸ਼ਨ ਦੌਰਾਨ Foqui ਇਸ ਐਪ ਨੂੰ ਬਲਾਕ ਕਰ ਰਿਹਾ ਹੈ।</string>
+    <string name="shield_until_finish">ਤੁਹਾਡੇ ਖਤਮ ਕਰਨ ਤੇ ਮੈਂ ਵਾਪਸ ਆਵਾਂਗਾ।</string>
+    <string name="shield_timed">ਮੈਂ %1$s ਤੇ ਵਾਪਸ ਆਵਾਂਗਾ।</string>
+    <string name="shield_open">Foqui ਤੇ ਜਾਓ</string>
+</resources>

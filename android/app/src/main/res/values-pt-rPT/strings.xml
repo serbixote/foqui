@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Durante uma sessão, o Foqui deteta quando abres uma app que escolheste bloquear e mostra o ecrã de bloqueio. Não lê o que está no ecrã.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Escolher apps</string>
+    <string name="picker_search">Pesquisar</string>
+    <string name="picker_cancel">Cancelar</string>
+    <string name="picker_done">OK</string>
+    <string name="picker_empty">Nenhuma app para mostrar</string>
+    <string name="picker_loading">A carregar apps</string>
+    <string name="shield_blocking">O Foqui está a bloquear esta app durante a tua sessão.</string>
+    <string name="shield_until_finish">Volto quando terminares.</string>
+    <string name="shield_timed">Volto às %1$s.</string>
+    <string name="shield_open">Ir para o Foqui</string>
+</resources>

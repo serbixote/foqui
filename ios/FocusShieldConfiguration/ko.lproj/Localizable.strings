@@ -1,0 +1,4 @@
+"shield_blocking" = "세션 동안 Foqui가 이 앱을 차단하고 있어요.";
+"shield_until_finish" = "끝나면 다시 올게요.";
+"shield_timed" = "%@에 다시 올게요.";
+"shield_open" = "Foqui로 이동";

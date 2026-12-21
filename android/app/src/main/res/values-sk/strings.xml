@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Počas relácie Foqui zistí, keď otvoríte aplikáciu, ktorú chcete blokovať, a ukáže obrazovku blokovania. Nečíta, čo je na obrazovke.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Vybrať aplikácie</string>
+    <string name="picker_search">Hľadať</string>
+    <string name="picker_cancel">Zrušiť</string>
+    <string name="picker_done">Hotovo</string>
+    <string name="picker_empty">Žiadne aplikácie na zobrazenie</string>
+    <string name="picker_loading">Načítavajú sa aplikácie</string>
+    <string name="shield_blocking">Foqui blokuje túto aplikáciu počas vašej relácie.</string>
+    <string name="shield_until_finish">Vrátim sa, keď skončíte.</string>
+    <string name="shield_timed">Vrátim sa o %1$s.</string>
+    <string name="shield_open">Prejsť do Foqui</string>
+</resources>

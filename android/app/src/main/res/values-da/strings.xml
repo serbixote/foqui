@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Under en session opdager Foqui, når du åbner en app, du har valgt at blokere, og viser blokeringsskærmen. Den læser ikke, hvad der står på skærmen.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Vælg apps</string>
+    <string name="picker_search">Søg</string>
+    <string name="picker_cancel">Annuller</string>
+    <string name="picker_done">Færdig</string>
+    <string name="picker_empty">Ingen apps at vise</string>
+    <string name="picker_loading">Indlæser apps</string>
+    <string name="shield_blocking">Foqui blokerer denne app under din session.</string>
+    <string name="shield_until_finish">Jeg kommer tilbage, når du er færdig.</string>
+    <string name="shield_timed">Jeg kommer tilbage kl. %1$s.</string>
+    <string name="shield_open">Gå til Foqui</string>
+</resources>

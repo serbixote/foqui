@@ -1,0 +1,4 @@
+"shield_blocking" = "Foqui sedang memblokir aplikasi ini selama sesi Anda.";
+"shield_until_finish" = "Saya akan kembali saat Anda selesai.";
+"shield_timed" = "Saya akan kembali pukul %@.";
+"shield_open" = "Buka Foqui";

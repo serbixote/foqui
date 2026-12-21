@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">במהלך סשן, Foqui מזהה כשפותחים אפליקציה שבחרתם לחסום ומציג את מסך החסימה. הוא לא קורא את מה שמופיע על המסך.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">בחירת אפליקציות</string>
+    <string name="picker_search">חיפוש</string>
+    <string name="picker_cancel">ביטול</string>
+    <string name="picker_done">סיום</string>
+    <string name="picker_empty">אין אפליקציות להצגה</string>
+    <string name="picker_loading">טוען אפליקציות</string>
+    <string name="shield_blocking">Foqui חוסם את האפליקציה הזו במהלך הסשן.</string>
+    <string name="shield_until_finish">אחזור כשתסיימו.</string>
+    <string name="shield_timed">אחזור ב-%1$s.</string>
+    <string name="shield_open">מעבר אל Foqui</string>
+</resources>

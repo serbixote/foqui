@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">సెషన్ సమయంలో, మీరు బ్లాక్ చేయాలని ఎంచుకున్న యాప్‌ను తెరిస్తే Foqui గుర్తించి బ్లాక్ స్క్రీన్ చూపిస్తుంది. స్క్రీన్‌పై ఉన్నదాన్ని చదవదు.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">యాప్‌లను ఎంచుకోండి</string>
+    <string name="picker_search">వెతకండి</string>
+    <string name="picker_cancel">రద్దు</string>
+    <string name="picker_done">పూర్తయింది</string>
+    <string name="picker_empty">చూపించడానికి యాప్‌లు లేవు</string>
+    <string name="picker_loading">యాప్‌లు లోడ్ అవుతున్నాయి</string>
+    <string name="shield_blocking">మీ సెషన్ సమయంలో Foqui ఈ యాప్‌ను బ్లాక్ చేస్తోంది.</string>
+    <string name="shield_until_finish">మీరు పూర్తి చేసినప్పుడు నేను తిరిగి వస్తాను.</string>
+    <string name="shield_timed">నేను %1$sకి తిరిగి వస్తాను.</string>
+    <string name="shield_open">Foquiకి వెళ్లండి</string>
+</resources>

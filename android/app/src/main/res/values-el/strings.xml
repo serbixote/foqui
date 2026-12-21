@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Κατά τη διάρκεια μιας συνεδρίας, το Foqui αντιλαμβάνεται όταν ανοίγετε μια εφαρμογή που επιλέξατε να αποκλείσετε και εμφανίζει την οθόνη αποκλεισμού. Δεν διαβάζει τι υπάρχει στην οθόνη.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Επιλογή εφαρμογών</string>
+    <string name="picker_search">Αναζήτηση</string>
+    <string name="picker_cancel">Ακύρωση</string>
+    <string name="picker_done">Τέλος</string>
+    <string name="picker_empty">Δεν υπάρχουν εφαρμογές για εμφάνιση</string>
+    <string name="picker_loading">Φόρτωση εφαρμογών</string>
+    <string name="shield_blocking">Το Foqui αποκλείει αυτή την εφαρμογή κατά τη συνεδρία σας.</string>
+    <string name="shield_until_finish">Θα επιστρέψω όταν τελειώσετε.</string>
+    <string name="shield_timed">Θα επιστρέψω στις %1$s.</string>
+    <string name="shield_open">Άνοιγμα Foqui</string>
+</resources>

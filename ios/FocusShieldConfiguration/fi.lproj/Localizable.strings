@@ -1,0 +1,4 @@
+"shield_blocking" = "Foqui estää tämän sovelluksen istuntosi aikana.";
+"shield_until_finish" = "Palaan, kun olet valmis.";
+"shield_timed" = "Palaan klo %@.";
+"shield_open" = "Avaa Foqui";

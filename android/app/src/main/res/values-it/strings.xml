@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Durante una sessione, Foqui nota quando apri un\'app che hai scelto di bloccare e mostra la schermata di blocco. Non legge cosa c\'è sullo schermo.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Scegli app</string>
+    <string name="picker_search">Cerca</string>
+    <string name="picker_cancel">Annulla</string>
+    <string name="picker_done">Fine</string>
+    <string name="picker_empty">Nessuna app da mostrare</string>
+    <string name="picker_loading">Caricamento app</string>
+    <string name="shield_blocking">Foqui sta bloccando questa app durante la sessione.</string>
+    <string name="shield_until_finish">Torno quando hai finito.</string>
+    <string name="shield_timed">Torno alle %1$s.</string>
+    <string name="shield_open">Vai a Foqui</string>
+</resources>

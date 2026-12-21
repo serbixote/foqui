@@ -1,0 +1,4 @@
+"shield_blocking" = "Foqui блокирует это приложение во время вашей сессии.";
+"shield_until_finish" = "Я вернусь, когда вы закончите.";
+"shield_timed" = "Я вернусь в %@.";
+"shield_open" = "Открыть Foqui";

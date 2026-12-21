@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Tijdens een sessie merkt Foqui wanneer je een app opent die je wilde blokkeren en toont het blokkeerscherm. Het leest niet wat er op het scherm staat.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Apps kiezen</string>
+    <string name="picker_search">Zoeken</string>
+    <string name="picker_cancel">Annuleren</string>
+    <string name="picker_done">Klaar</string>
+    <string name="picker_empty">Geen apps om te tonen</string>
+    <string name="picker_loading">Apps laden</string>
+    <string name="shield_blocking">Foqui blokkeert deze app tijdens je sessie.</string>
+    <string name="shield_until_finish">Ik kom terug als je klaar bent.</string>
+    <string name="shield_timed">Ik kom terug om %1$s.</string>
+    <string name="shield_open">Ga naar Foqui</string>
+</resources>

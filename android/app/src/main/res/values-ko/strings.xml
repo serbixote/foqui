@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">집중 세션 중에 차단하기로 한 앱을 열면 Foqui가 알아채고 차단 화면을 보여 줍니다. 화면 내용은 읽지 않습니다.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">앱 선택</string>
+    <string name="picker_search">검색</string>
+    <string name="picker_cancel">취소</string>
+    <string name="picker_done">완료</string>
+    <string name="picker_empty">표시할 앱이 없어요</string>
+    <string name="picker_loading">앱 불러오는 중</string>
+    <string name="shield_blocking">세션 동안 Foqui가 이 앱을 차단하고 있어요.</string>
+    <string name="shield_until_finish">끝나면 다시 올게요.</string>
+    <string name="shield_timed">%1$s에 다시 올게요.</string>
+    <string name="shield_open">Foqui로 이동</string>
+</resources>

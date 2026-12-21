@@ -1,0 +1,4 @@
+"shield_blocking" = "Foqui está bloqueando esta app durante tu sesión.";
+"shield_until_finish" = "Volveré cuando termines.";
+"shield_timed" = "Volveré a las %@.";
+"shield_open" = "Ir a Foqui";

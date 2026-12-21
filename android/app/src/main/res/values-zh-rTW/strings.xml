@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">專注時段中，當你打開要封鎖的 App 時，Foqui 會發現並顯示封鎖畫面。它不會讀取螢幕上的內容。</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">選擇 App</string>
+    <string name="picker_search">搜尋</string>
+    <string name="picker_cancel">取消</string>
+    <string name="picker_done">完成</string>
+    <string name="picker_empty">沒有可顯示的 App</string>
+    <string name="picker_loading">正在載入 App</string>
+    <string name="shield_blocking">專注時段進行中，Foqui 正在封鎖這個 App。</string>
+    <string name="shield_until_finish">你結束後我會回來。</string>
+    <string name="shield_timed">我會在 %1$s 回來。</string>
+    <string name="shield_open">打開 Foqui</string>
+</resources>

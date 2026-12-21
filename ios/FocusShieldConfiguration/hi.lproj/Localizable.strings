@@ -1,0 +1,4 @@
+"shield_blocking" = "आपके सेशन के दौरान Foqui इस ऐप को ब्लॉक कर रहा है।";
+"shield_until_finish" = "आपके खत्म करने पर मैं वापस आऊँगा।";
+"shield_timed" = "मैं %@ पर वापस आऊँगा।";
+"shield_open" = "Foqui पर जाएँ";

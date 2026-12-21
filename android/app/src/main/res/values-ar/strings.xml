@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">أثناء جلسة التركيز، يلاحظ Foqui عندما تفتح تطبيقًا اخترت حظره ويعرض شاشة الحظر. وهو لا يقرأ ما يظهر على الشاشة.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">اختيار التطبيقات</string>
+    <string name="picker_search">بحث</string>
+    <string name="picker_cancel">إلغاء</string>
+    <string name="picker_done">تم</string>
+    <string name="picker_empty">لا توجد تطبيقات للعرض</string>
+    <string name="picker_loading">جارٍ تحميل التطبيقات</string>
+    <string name="shield_blocking">يحظر Foqui هذا التطبيق أثناء جلستك.</string>
+    <string name="shield_until_finish">سأعود عندما تنتهي.</string>
+    <string name="shield_timed">سأعود عند %1$s.</string>
+    <string name="shield_open">الانتقال إلى Foqui</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">ಸೆಷನ್ ಸಮಯದಲ್ಲಿ, ನೀವು ನಿರ್ಬಂಧಿಸಲು ಆಯ್ಕೆ ಮಾಡಿದ ಆ್ಯಪ್ ತೆರೆದಾಗ Foqui ಗುರುತಿಸಿ ನಿರ್ಬಂಧ ಪರದೆ ತೋರಿಸುತ್ತದೆ. ಪರದೆಯಲ್ಲಿರುವುದನ್ನು ಓದುವುದಿಲ್ಲ.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">ಆ್ಯಪ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="picker_search">ಹುಡುಕಿ</string>
+    <string name="picker_cancel">ರದ್ದು</string>
+    <string name="picker_done">ಆಯಿತು</string>
+    <string name="picker_empty">ತೋರಿಸಲು ಆ್ಯಪ್‌ಗಳಿಲ್ಲ</string>
+    <string name="picker_loading">ಆ್ಯಪ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ</string>
+    <string name="shield_blocking">ನಿಮ್ಮ ಸೆಷನ್ ಸಮಯದಲ್ಲಿ Foqui ಈ ಆ್ಯಪ್ ಅನ್ನು ನಿರ್ಬಂಧಿಸುತ್ತಿದೆ.</string>
+    <string name="shield_until_finish">ನೀವು ಮುಗಿಸಿದಾಗ ನಾನು ಹಿಂತಿರುಗುತ್ತೇನೆ.</string>
+    <string name="shield_timed">ನಾನು %1$sಕ್ಕೆ ಹಿಂತಿರುಗುತ್ತೇನೆ.</string>
+    <string name="shield_open">Foquiಗೆ ಹೋಗಿ</string>
+</resources>

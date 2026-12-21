@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">În timpul unei sesiuni, Foqui observă când deschizi o aplicație pe care ai ales să o blochezi și afișează ecranul de blocare. Nu citește ce este pe ecran.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Alege aplicații</string>
+    <string name="picker_search">Caută</string>
+    <string name="picker_cancel">Anulează</string>
+    <string name="picker_done">Gata</string>
+    <string name="picker_empty">Nicio aplicație de afișat</string>
+    <string name="picker_loading">Se încarcă aplicațiile</string>
+    <string name="shield_blocking">Foqui blochează această aplicație în timpul sesiunii tale.</string>
+    <string name="shield_until_finish">Revin când termini.</string>
+    <string name="shield_timed">Revin la %1$s.</string>
+    <string name="shield_open">Deschide Foqui</string>
+</resources>

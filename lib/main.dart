@@ -50,7 +50,7 @@ class FoquiApp extends StatelessWidget {
       path: 'assets/translations',
       assetLoader: const FoquiAssetLoader(),
       fallbackLocale: const Locale('en'),
-      useOnlyLangCode: true,
+      useOnlyLangCode: false,
       useFallbackTranslations: true,
       saveLocale: false,
       startLocale: Platform.environment.containsKey('FLUTTER_TEST')

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Istunnon aikana Foqui huomaa, kun avaat estettäväksi valitsemasi sovelluksen, ja näyttää estonäytön. Se ei lue näytön sisältöä.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Valitse sovellukset</string>
+    <string name="picker_search">Haku</string>
+    <string name="picker_cancel">Peruuta</string>
+    <string name="picker_done">Valmis</string>
+    <string name="picker_empty">Ei näytettäviä sovelluksia</string>
+    <string name="picker_loading">Ladataan sovelluksia</string>
+    <string name="shield_blocking">Foqui estää tämän sovelluksen istuntosi aikana.</string>
+    <string name="shield_until_finish">Palaan, kun olet valmis.</string>
+    <string name="shield_timed">Palaan klo %1$s.</string>
+    <string name="shield_open">Avaa Foqui</string>
+</resources>

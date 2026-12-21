@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Trong phiên tập trung, Foqui nhận ra khi bạn mở ứng dụng đã chọn chặn và hiện màn hình chặn. Ứng dụng không đọc nội dung trên màn hình.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Chọn ứng dụng</string>
+    <string name="picker_search">Tìm kiếm</string>
+    <string name="picker_cancel">Hủy</string>
+    <string name="picker_done">Xong</string>
+    <string name="picker_empty">Không có ứng dụng để hiện</string>
+    <string name="picker_loading">Đang tải ứng dụng</string>
+    <string name="shield_blocking">Foqui đang chặn ứng dụng này trong phiên của bạn.</string>
+    <string name="shield_until_finish">Tôi sẽ trở lại khi bạn xong.</string>
+    <string name="shield_timed">Tôi sẽ trở lại lúc %1$s.</string>
+    <string name="shield_open">Mở Foqui</string>
+</resources>

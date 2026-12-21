@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">सेशन के दौरान, जब आप कोई ऐसा ऐप खोलते हैं जिसे ब्लॉक करना चुना है, तो Foqui उसे पहचानकर ब्लॉक स्क्रीन दिखाता है। यह स्क्रीन पर दिख रही चीज़ें नहीं पढ़ता।</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">ऐप्स चुनें</string>
+    <string name="picker_search">खोजें</string>
+    <string name="picker_cancel">रद्द करें</string>
+    <string name="picker_done">हो गया</string>
+    <string name="picker_empty">दिखाने के लिए कोई ऐप नहीं</string>
+    <string name="picker_loading">ऐप्स लोड हो रहे हैं</string>
+    <string name="shield_blocking">आपके सेशन के दौरान Foqui इस ऐप को ब्लॉक कर रहा है।</string>
+    <string name="shield_until_finish">आपके खत्म करने पर मैं वापस आऊँगा।</string>
+    <string name="shield_timed">मैं %1$s पर वापस आऊँगा।</string>
+    <string name="shield_open">Foqui पर जाएँ</string>
+</resources>

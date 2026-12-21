@@ -1,6 +1,7 @@
 package com.example.foqui
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -33,8 +34,9 @@ class ShieldActivity : Activity() {
             return
         }
         setContentView(R.layout.shield_activity)
-        findViewById<TextView>(R.id.shield_message).text = ShieldCopy.message(FocusBlockStore.get(this).endsAtMillis())
-        findViewById<TextView>(R.id.shield_open).text = ShieldCopy.openFoqui()
+        findViewById<TextView>(R.id.shield_message).text =
+            ShieldCopy.message(this, FocusBlockStore.get(this).endsAtMillis())
+        findViewById<TextView>(R.id.shield_open).text = ShieldCopy.openFoqui(this)
         findViewById<View>(R.id.shield_ok).setOnClickListener { goHome() }
         findViewById<View>(R.id.shield_open).setOnClickListener { openFoqui() }
         scheduleLift()
@@ -121,59 +123,21 @@ class ShieldActivity : Activity() {
 
 /** Same words as the iPhone shield. */
 private object ShieldCopy {
-    fun message(endsAtMillis: Long): String {
+    fun message(context: Context, endsAtMillis: Long): String {
         val whenText = if (endsAtMillis > System.currentTimeMillis()) {
-            timed(clock(endsAtMillis))
+            context.getString(R.string.shield_timed, clock(endsAtMillis))
         } else {
-            untilYouFinish()
+            context.getString(R.string.shield_until_finish)
         }
-        return "${blocking()} $whenText"
+        return "${context.getString(R.string.shield_blocking)} $whenText"
     }
 
-    fun openFoqui(): String {
-        return when (language()) {
-            "es" -> "Ir a Foqui"
-            "de" -> "Zu Foqui"
-            "pt" -> "Ir para o Foqui"
-            "fr" -> "Aller à Foqui"
-            else -> "Go to Foqui"
-        }
-    }
-
-    private fun blocking(): String {
-        return when (language()) {
-            "es" -> "Foqui está bloqueando esta app durante tu sesión."
-            "de" -> "Foqui blockiert diese App während deiner Sitzung."
-            "pt" -> "O Foqui está bloqueando este app durante a sua sessão."
-            "fr" -> "Foqui bloque cette app pendant votre session."
-            else -> "Foqui is blocking this app during your session."
-        }
-    }
-
-    private fun untilYouFinish(): String {
-        return when (language()) {
-            "es" -> "Volveré cuando termines."
-            "de" -> "Ich komme zurück, wenn du fertig bist."
-            "pt" -> "Volto quando você terminar."
-            "fr" -> "Je reviens quand vous terminez."
-            else -> "I'll come back when you finish."
-        }
-    }
-
-    private fun timed(time: String): String {
-        return when (language()) {
-            "es" -> "Volveré a las $time."
-            "de" -> "Ich komme um $time zurück."
-            "pt" -> "Volto às $time."
-            "fr" -> "Je reviens à $time."
-            else -> "I'll come back at $time."
-        }
+    fun openFoqui(context: Context): String {
+        return context.getString(R.string.shield_open)
     }
 
     private fun clock(endsAtMillis: Long): String {
         val format = DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault())
         return format.format(Date(endsAtMillis))
     }
-
-    private fun language(): String = Locale.getDefault().language.lowercase(Locale.US)
 }

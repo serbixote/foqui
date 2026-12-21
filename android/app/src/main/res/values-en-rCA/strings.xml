@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">During a focus session, Foqui notices when you open an app you chose to block and shows its block screen. It does not read what is on the screen.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Choose apps</string>
+    <string name="picker_search">Search</string>
+    <string name="picker_cancel">Cancel</string>
+    <string name="picker_done">Done</string>
+    <string name="picker_empty">No apps to show</string>
+    <string name="picker_loading">Loading apps</string>
+    <string name="shield_blocking">Foqui is blocking this app during your session.</string>
+    <string name="shield_until_finish">I\'ll come back when you finish.</string>
+    <string name="shield_timed">I\'ll come back at %1$s.</string>
+    <string name="shield_open">Go to Foqui</string>
+</resources>

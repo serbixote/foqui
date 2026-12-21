@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">அமர்வின்போது, தடுக்கத் தேர்ந்தெடுத்த செயலியைத் திறந்தால் Foqui அதைக் கண்டு தடுப்புத் திரையைக் காட்டும். திரையில் உள்ளதைப் படிக்காது.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">செயலிகளைத் தேர்ந்தெடு</string>
+    <string name="picker_search">தேடு</string>
+    <string name="picker_cancel">ரத்து</string>
+    <string name="picker_done">முடிந்தது</string>
+    <string name="picker_empty">காட்ட செயலிகள் இல்லை</string>
+    <string name="picker_loading">செயலிகள் ஏற்றப்படுகின்றன</string>
+    <string name="shield_blocking">உங்கள் அமர்வின்போது Foqui இந்தச் செயலியைத் தடுக்கிறது.</string>
+    <string name="shield_until_finish">நீங்கள் முடித்ததும் நான் திரும்பி வருவேன்.</string>
+    <string name="shield_timed">நான் %1$s-க்குத் திரும்பி வருவேன்.</string>
+    <string name="shield_open">Foqui-க்குச் செல்</string>
+</resources>

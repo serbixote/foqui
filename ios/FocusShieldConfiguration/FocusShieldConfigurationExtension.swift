@@ -65,77 +65,24 @@ private enum ShieldCopy {
   static var message: String {
     let when: String
     if let endsAt = ShieldSchedule.endsAt, endsAt > Date() {
-      when = timed(ShieldSchedule.clockText(endsAt))
+      when = String(
+        format: localized("shield_timed"),
+        ShieldSchedule.clockText(endsAt)
+      )
     } else {
-      when = untilYouFinish
+      when = localized("shield_until_finish")
     }
-    return "\(blocking) \(when)"
-  }
-
-  private static var blocking: String {
-    switch language {
-    case .spanish:
-      return "Foqui está bloqueando esta app durante tu sesión."
-    case .german:
-      return "Foqui blockiert diese App während deiner Sitzung."
-    case .portuguese:
-      return "O Foqui está bloqueando este app durante a sua sessão."
-    case .french:
-      return "Foqui bloque cette app pendant votre session."
-    default:
-      return "Foqui is blocking this app during your session."
-    }
-  }
-
-  private static var untilYouFinish: String {
-    switch language {
-    case .spanish:
-      return "Volveré cuando termines."
-    case .german:
-      return "Ich komme zurück, wenn du fertig bist."
-    case .portuguese:
-      return "Volto quando você terminar."
-    case .french:
-      return "Je reviens quand vous terminez."
-    default:
-      return "I'll come back when you finish."
-    }
+    return "\(localized("shield_blocking")) \(when)"
   }
 
   static let button = "OK"
 
   static var openFoqui: String {
-    switch language {
-    case .spanish:
-      return "Ir a Foqui"
-    case .german:
-      return "Zu Foqui"
-    case .portuguese:
-      return "Ir para o Foqui"
-    case .french:
-      return "Aller à Foqui"
-    default:
-      return "Go to Foqui"
-    }
+    localized("shield_open")
   }
 
-  private static var language: Locale.LanguageCode? {
-    Locale.current.language.languageCode
-  }
-
-  private static func timed(_ time: String) -> String {
-    switch language {
-    case .spanish:
-      return "Volveré a las \(time)."
-    case .german:
-      return "Ich komme um \(time) zurück."
-    case .portuguese:
-      return "Volto às \(time)."
-    case .french:
-      return "Je reviens à \(time)."
-    default:
-      return "I'll come back at \(time)."
-    }
+  private static func localized(_ key: String) -> String {
+    NSLocalizedString(key, comment: "")
   }
 }
 

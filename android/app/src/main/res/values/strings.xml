@@ -9,4 +9,8 @@
     <string name="picker_done">Done</string>
     <string name="picker_empty">No apps to show</string>
     <string name="picker_loading">Loading apps</string>
+    <string name="shield_blocking">Foqui is blocking this app during your session.</string>
+    <string name="shield_until_finish">I\'ll come back when you finish.</string>
+    <string name="shield_timed">I\'ll come back at %1$s.</string>
+    <string name="shield_open">Go to Foqui</string>
 </resources>

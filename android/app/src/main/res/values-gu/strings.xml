@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">સત્ર દરમિયાન, તમે બ્લૉક કરવા પસંદ કરેલી ઍપ ખોલો ત્યારે Foqui તે જાણીને બ્લૉક સ્ક્રીન બતાવે છે. તે સ્ક્રીન પરનું વાંચતું નથી.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">ઍપ પસંદ કરો</string>
+    <string name="picker_search">શોધો</string>
+    <string name="picker_cancel">રદ કરો</string>
+    <string name="picker_done">થઈ ગયું</string>
+    <string name="picker_empty">બતાવવા માટે કોઈ ઍપ નથી</string>
+    <string name="picker_loading">ઍપ લોડ થઈ રહી છે</string>
+    <string name="shield_blocking">તમારા સત્ર દરમિયાન Foqui આ ઍપ બ્લૉક કરી રહ્યું છે.</string>
+    <string name="shield_until_finish">તમે પૂરું કરો ત્યારે હું પાછો આવીશ.</string>
+    <string name="shield_timed">હું %1$s વાગ્યે પાછો આવીશ.</string>
+    <string name="shield_open">Foqui પર જાઓ</string>
+</resources>

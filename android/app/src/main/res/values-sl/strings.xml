@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Med sejo Foqui zazna, ko odprete aplikacijo, ki ste jo izbrali za blokiranje, in prikaže zaslon blokade. Ne bere vsebine zaslona.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Izberi aplikacije</string>
+    <string name="picker_search">Išči</string>
+    <string name="picker_cancel">Prekliči</string>
+    <string name="picker_done">Končano</string>
+    <string name="picker_empty">Ni aplikacij za prikaz</string>
+    <string name="picker_loading">Nalaganje aplikacij</string>
+    <string name="shield_blocking">Foqui blokira to aplikacijo med vašo sejo.</string>
+    <string name="shield_until_finish">Vrnem se, ko končate.</string>
+    <string name="shield_timed">Vrnem se ob %1$s.</string>
+    <string name="shield_open">Odpri Foqui</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Podczas sesji Foqui zauważa, gdy otwierasz aplikację, którą chcesz zablokować, i pokazuje ekran blokady. Nie czyta tego, co jest na ekranie.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Wybierz aplikacje</string>
+    <string name="picker_search">Szukaj</string>
+    <string name="picker_cancel">Anuluj</string>
+    <string name="picker_done">Gotowe</string>
+    <string name="picker_empty">Brak aplikacji do pokazania</string>
+    <string name="picker_loading">Wczytywanie aplikacji</string>
+    <string name="shield_blocking">Foqui blokuje tę aplikację podczas Twojej sesji.</string>
+    <string name="shield_until_finish">Wrócę, gdy skończysz.</string>
+    <string name="shield_timed">Wrócę o %1$s.</string>
+    <string name="shield_open">Przejdź do Foqui</string>
+</resources>

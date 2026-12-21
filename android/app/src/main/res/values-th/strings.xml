@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">ระหว่างเซสชัน Foqui จะรู้เมื่อคุณเปิดแอปที่เลือกบล็อก แล้วแสดงหน้าจอบล็อก โดยไม่อ่านสิ่งที่อยู่บนหน้าจอ</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">เลือกแอป</string>
+    <string name="picker_search">ค้นหา</string>
+    <string name="picker_cancel">ยกเลิก</string>
+    <string name="picker_done">เสร็จ</string>
+    <string name="picker_empty">ไม่มีแอปให้แสดง</string>
+    <string name="picker_loading">กำลังโหลดแอป</string>
+    <string name="shield_blocking">Foqui กำลังบล็อกแอปนี้ระหว่างเซสชันของคุณ</string>
+    <string name="shield_until_finish">ฉันจะกลับมาเมื่อคุณทำเสร็จ</string>
+    <string name="shield_timed">ฉันจะกลับมาตอน %1$s</string>
+    <string name="shield_open">ไปที่ Foqui</string>
+</resources>

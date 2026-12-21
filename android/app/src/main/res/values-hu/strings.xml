@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">A menet közben a Foqui észreveszi, ha megnyitsz egy zárolni kívánt appot, és megjeleníti a zárolóképernyőt. Nem olvassa a képernyő tartalmát.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Appok kiválasztása</string>
+    <string name="picker_search">Keresés</string>
+    <string name="picker_cancel">Mégse</string>
+    <string name="picker_done">Kész</string>
+    <string name="picker_empty">Nincs megjeleníthető app</string>
+    <string name="picker_loading">Appok betöltése</string>
+    <string name="shield_blocking">A Foqui zárolja ezt az appot a meneted alatt.</string>
+    <string name="shield_until_finish">Visszajövök, amikor végzel.</string>
+    <string name="shield_timed">Visszajövök ekkor: %1$s.</string>
+    <string name="shield_open">Foqui megnyitása</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">集中セッション中、ブロック対象のアプリを開くとFoquiが気づき、ブロック画面を表示します。画面の内容は読み取りません。</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">アプリを選ぶ</string>
+    <string name="picker_search">検索</string>
+    <string name="picker_cancel">キャンセル</string>
+    <string name="picker_done">完了</string>
+    <string name="picker_empty">表示できるアプリがありません</string>
+    <string name="picker_loading">アプリを読み込み中</string>
+    <string name="shield_blocking">セッション中、Foquiがこのアプリをブロックしています。</string>
+    <string name="shield_until_finish">終わったら戻ります。</string>
+    <string name="shield_timed">%1$sに戻ります。</string>
+    <string name="shield_open">Foquiを開く</string>
+</resources>

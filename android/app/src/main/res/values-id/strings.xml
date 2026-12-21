@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Selama sesi fokus, Foqui mengetahui saat Anda membuka aplikasi yang dipilih untuk diblokir dan menampilkan layar blokir. Foqui tidak membaca isi layar.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Pilih aplikasi</string>
+    <string name="picker_search">Cari</string>
+    <string name="picker_cancel">Batal</string>
+    <string name="picker_done">Selesai</string>
+    <string name="picker_empty">Tidak ada aplikasi untuk ditampilkan</string>
+    <string name="picker_loading">Memuat aplikasi</string>
+    <string name="shield_blocking">Foqui sedang memblokir aplikasi ini selama sesi Anda.</string>
+    <string name="shield_until_finish">Saya akan kembali saat Anda selesai.</string>
+    <string name="shield_timed">Saya akan kembali pukul %1$s.</string>
+    <string name="shield_open">Buka Foqui</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Semasa sesi fokus, Foqui perasan apabila anda membuka apl yang dipilih untuk disekat dan menunjukkan skrin sekatan. Ia tidak membaca kandungan skrin.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Pilih apl</string>
+    <string name="picker_search">Cari</string>
+    <string name="picker_cancel">Batal</string>
+    <string name="picker_done">Selesai</string>
+    <string name="picker_empty">Tiada apl untuk dipaparkan</string>
+    <string name="picker_loading">Memuatkan apl</string>
+    <string name="shield_blocking">Foqui sedang menyekat apl ini semasa sesi anda.</string>
+    <string name="shield_until_finish">Saya akan kembali apabila anda selesai.</string>
+    <string name="shield_timed">Saya akan kembali pada %1$s.</string>
+    <string name="shield_open">Pergi ke Foqui</string>
+</resources>

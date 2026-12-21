@@ -1,0 +1,4 @@
+"shield_blocking" = "セッション中、Foquiがこのアプリをブロックしています。";
+"shield_until_finish" = "終わったら戻ります。";
+"shield_timed" = "%@に戻ります。";
+"shield_open" = "Foquiを開く";

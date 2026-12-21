@@ -1,0 +1,4 @@
+"shield_blocking" = "专注时段进行中，Foqui 正在屏蔽这个应用。";
+"shield_until_finish" = "你结束后我会回来。";
+"shield_timed" = "我会在 %@ 回来。";
+"shield_open" = "打开 Foqui";

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">سیشن کے دوران، جب آپ وہ ایپ کھولتے ہیں جسے بلاک کرنا منتخب کیا ہے تو Foqui اسے پہچان کر بلاک اسکرین دکھاتا ہے۔ یہ اسکرین پر موجود مواد نہیں پڑھتا۔</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">ایپس منتخب کریں</string>
+    <string name="picker_search">تلاش</string>
+    <string name="picker_cancel">منسوخ</string>
+    <string name="picker_done">ہو گیا</string>
+    <string name="picker_empty">دکھانے کے لیے کوئی ایپ نہیں</string>
+    <string name="picker_loading">ایپس لوڈ ہو رہی ہیں</string>
+    <string name="shield_blocking">آپ کے سیشن کے دوران Foqui اس ایپ کو بلاک کر رہا ہے۔</string>
+    <string name="shield_until_finish">آپ کے ختم کرنے پر میں واپس آؤں گا۔</string>
+    <string name="shield_timed">میں %1$s پر واپس آؤں گا۔</string>
+    <string name="shield_open">Foqui پر جائیں</string>
+</resources>

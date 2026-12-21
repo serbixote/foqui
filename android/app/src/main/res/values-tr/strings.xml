@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_label">Foqui</string>
+    <string name="focus_accessibility_description">Bir oturum sırasında Foqui, engellemeyi seçtiğiniz bir uygulamayı açtığınızı fark eder ve engel ekranını gösterir. Ekrandakileri okumaz.</string>
+    <string name="shield_ok">OK</string>
+    <string name="picker_title">Uygulama seç</string>
+    <string name="picker_search">Ara</string>
+    <string name="picker_cancel">Vazgeç</string>
+    <string name="picker_done">Bitti</string>
+    <string name="picker_empty">Gösterilecek uygulama yok</string>
+    <string name="picker_loading">Uygulamalar yükleniyor</string>
+    <string name="shield_blocking">Foqui bu uygulamayı oturumunuz boyunca engelliyor.</string>
+    <string name="shield_until_finish">Bitirdiğinizde geri döneceğim.</string>
+    <string name="shield_timed">%1$s itibarıyla geri döneceğim.</string>
+    <string name="shield_open">Foqui\'ye git</string>
+</resources>
