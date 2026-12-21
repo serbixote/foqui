@@ -65,7 +65,7 @@ class FocusShieldPlugin private constructor(
             "startSession" -> startSession(call, result)
             "stopSession" -> {
                 store.clearActive()
-                ShieldActivity.dismiss()
+                FocusBlockGuard.sync(appContext)
                 result.success(null)
             }
             "pauseShield" -> pauseShield(call, result)
@@ -127,6 +127,7 @@ class FocusShieldPlugin private constructor(
         val endsAt = longArg(call, "endsAtMillis")?.takeIf { it > 0L }
         try {
             store.begin(listId, endsAt, strict)
+            FocusBlockGuard.sync(appContext)
             result.success(null)
         } catch (error: BlockerException) {
             result.error(error.code, error.message, null)
@@ -142,6 +143,7 @@ class FocusShieldPlugin private constructor(
         val sessionEndsAt = longArg(call, "sessionEndsAtMillis")?.takeIf { it > 0L }
         store.pauseUntil(resumeAt, sessionEndsAt)
         ShieldActivity.dismiss()
+        FocusBlockGuard.sync(appContext)
         result.success(null)
     }
 

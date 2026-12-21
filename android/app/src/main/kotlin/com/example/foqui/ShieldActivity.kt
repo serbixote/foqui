@@ -23,6 +23,7 @@ class ShieldActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val liftBlock = Runnable {
         FocusBlockStore.get(this).clearIfExpired()
+        FocusBlockGuard.sync(this)
         finish()
         overridePendingTransition(0, 0)
     }
@@ -30,6 +31,7 @@ class ShieldActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (FocusBlockStore.get(this).clearIfExpired()) {
+            FocusBlockGuard.sync(this)
             finish()
             return
         }
@@ -42,21 +44,24 @@ class ShieldActivity : Activity() {
         scheduleLift()
     }
 
-    override fun onStart() {
-        super.onStart()
+    override fun onResume() {
+        super.onResume()
         current = this
-        isCovering = true
+        isShowing = true
     }
 
-    override fun onStop() {
-        if (current == this) current = null
-        isCovering = false
-        super.onStop()
+    override fun onPause() {
+        if (current == this) isShowing = false
+        super.onPause()
+        FocusAccessibilityService.recheck()
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(liftBlock)
-        if (current == this) current = null
+        if (current == this) {
+            current = null
+            isShowing = false
+        }
         super.onDestroy()
     }
 
@@ -100,19 +105,35 @@ class ShieldActivity : Activity() {
 
     companion object {
         @Volatile
-        var isCovering: Boolean = false
+        var isShowing: Boolean = false
 
         @Volatile
         var suppressUntil: Long = 0L
 
         private var current: ShieldActivity? = null
 
+        fun show(context: Context) {
+            val intent = Intent(context, ShieldActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                        Intent.FLAG_ACTIVITY_NO_ANIMATION,
+                )
+            }
+            try {
+                context.startActivity(intent)
+            } catch (_: RuntimeException) {
+                isShowing = false
+            }
+        }
+
         fun dismiss() {
             current?.runOnUiThread {
                 current?.finish()
                 current?.overridePendingTransition(0, 0)
             }
-            isCovering = false
+            isShowing = false
         }
 
         fun suppressBriefly() {

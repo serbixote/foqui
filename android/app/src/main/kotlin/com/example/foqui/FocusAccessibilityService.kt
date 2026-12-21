@@ -3,71 +3,104 @@ package com.example.foqui
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
 
 /**
  * Notices when a blocked app comes to the front and covers it with [ShieldActivity].
  *
- * The event only supplies the app's package name. The service does not read
- * the contents of the screen.
+ * Window events supply the package name. While a session is running, the
+ * service also rechecks the app in front, so a missed event cannot leave a
+ * blocked app open. The service does not read the contents of the screen.
  */
 class FocusAccessibilityService : AccessibilityService() {
-    private var lastPackage = ""
-    private var lastAt = 0L
+    private val handler = Handler(Looper.getMainLooper())
+    private var lastLaunchAt = 0L
+    private var allowedCache: Set<String> = emptySet()
+    private var allowedAt = 0L
+    private val watchTick = object : Runnable {
+        override fun run() {
+            recheckNow()
+            if (watching) handler.postDelayed(this, WATCH_MS)
+        }
+    }
+    private var watching = false
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
-        if (FocusBlockStore.get(this).clearIfExpired()) {
-            ShieldActivity.dismiss()
-        }
+        FocusBlockGuard.sync(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        val packageName = event.packageName?.toString() ?: return
-        maybeShield(packageName)
+        when (event.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED,
+            -> {
+                val fromEvent = event.packageName?.toString().orEmpty()
+                if (fromEvent.isNotEmpty()) maybeShield(fromEvent)
+                val front = foregroundPackage()
+                if (!front.isNullOrEmpty() && front != fromEvent) maybeShield(front)
+            }
+        }
     }
 
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        stopWatching()
         if (instance == this) instance = null
         super.onDestroy()
+    }
+
+    private fun startWatching() {
+        if (watching) {
+            recheckNow()
+            return
+        }
+        watching = true
+        handler.removeCallbacks(watchTick)
+        handler.post(watchTick)
+    }
+
+    private fun stopWatching() {
+        watching = false
+        handler.removeCallbacks(watchTick)
+    }
+
+    private fun recheckNow() {
+        val store = FocusBlockStore.get(this)
+        if (!store.hasActiveSession()) {
+            FocusBlockGuard.sync(this)
+            return
+        }
+        if (store.activePackages().isEmpty()) {
+            ShieldActivity.dismiss()
+            return
+        }
+        foregroundPackage()?.let { maybeShield(it) }
     }
 
     private fun maybeShield(packageName: String) {
         if (AppPickerActivity.isOpen) return
         if (SystemClock.uptimeMillis() < ShieldActivity.suppressUntil) return
-        val now = SystemClock.uptimeMillis()
-        if (packageName == lastPackage && now - lastAt < 400L && ShieldActivity.isCovering) return
-        lastPackage = packageName
-        lastAt = now
 
         val store = FocusBlockStore.get(this)
         if (store.clearIfExpired()) {
-            ShieldActivity.dismiss()
+            FocusBlockGuard.sync(this)
             return
         }
         if (!shouldBlock(packageName, store)) return
-        if (ShieldActivity.isCovering) return
-        ShieldActivity.isCovering = true
-        val intent = Intent(this, ShieldActivity::class.java).apply {
-            addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_NO_ANIMATION,
-            )
-        }
-        try {
-            startActivity(intent)
-        } catch (_: RuntimeException) {
-            ShieldActivity.isCovering = false
-        }
+
+        val now = SystemClock.uptimeMillis()
+        if (now - lastLaunchAt < 200L) return
+        lastLaunchAt = now
+        ShieldActivity.show(this)
     }
 
     private fun shouldBlock(packageName: String, store: FocusBlockStore): Boolean {
@@ -76,7 +109,23 @@ class FocusAccessibilityService : AccessibilityService() {
         return packageName in store.activePackages()
     }
 
+    private fun foregroundPackage(): String? {
+        val windows = windows
+        if (!windows.isNullOrEmpty()) {
+            val focused = windows.firstOrNull {
+                it.isFocused && it.type == AccessibilityWindowInfo.TYPE_APPLICATION
+            } ?: windows.firstOrNull {
+                it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION
+            }
+            val packageName = focused?.root?.packageName?.toString()
+            if (!packageName.isNullOrEmpty()) return packageName
+        }
+        return rootInActiveWindow?.packageName?.toString()
+    }
+
     private fun allowedPackages(): Set<String> {
+        val now = SystemClock.uptimeMillis()
+        if (allowedCache.isNotEmpty() && now - allowedAt < 5_000L) return allowedCache
         val allowed = mutableSetOf(
             "android",
             "com.android.systemui",
@@ -93,10 +142,25 @@ class FocusAccessibilityService : AccessibilityService() {
         val ime = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
         val imePackage = ime?.substringBefore('/')
         if (!imePackage.isNullOrEmpty()) allowed.add(imePackage)
+        allowedCache = allowed
+        allowedAt = now
         return allowed
     }
 
     companion object {
+        private const val WATCH_MS = 350L
         private var instance: FocusAccessibilityService? = null
+
+        fun watch() {
+            instance?.startWatching()
+        }
+
+        fun idle() {
+            instance?.stopWatching()
+        }
+
+        fun recheck() {
+            instance?.recheckNow()
+        }
     }
 }

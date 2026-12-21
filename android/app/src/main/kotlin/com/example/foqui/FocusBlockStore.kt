@@ -135,9 +135,16 @@ class FocusBlockStore private constructor(
                 .remove(ACTIVE_PACKAGES)
                 .remove(ACTIVE_LIST)
                 .remove(ACTIVE_ENDS)
+                .remove(PAUSE_UNTIL)
                 .commit()
             return true
         }
+    }
+
+    /** True while a session is stored, including a pause that has not ended. */
+    fun hasActiveSession(): Boolean {
+        if (clearIfExpired()) return false
+        return prefs.getString(ACTIVE_LIST, null) != null
     }
 
     fun endsAtMillis(): Long = prefs.getLong(ACTIVE_ENDS, 0L)

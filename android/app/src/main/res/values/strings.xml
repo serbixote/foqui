@@ -13,4 +13,7 @@
     <string name="shield_until_finish">I\'ll come back when you finish.</string>
     <string name="shield_timed">I\'ll come back at %1$s.</string>
     <string name="shield_open">Go to Foqui</string>
+    <string name="block_guard_channel">App blocking</string>
+    <string name="block_guard_title">Foqui is blocking apps</string>
+    <string name="block_guard_text">A focus session is running.</string>
 </resources>
