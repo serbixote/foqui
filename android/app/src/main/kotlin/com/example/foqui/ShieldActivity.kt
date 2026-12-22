@@ -133,6 +133,7 @@ class ShieldActivity : Activity() {
         }
 
         fun dismiss() {
+            FocusShieldOverlay.dismiss()
             current?.runOnUiThread {
                 current?.finish()
                 current?.overridePendingTransition(0, 0)
@@ -146,8 +147,8 @@ class ShieldActivity : Activity() {
     }
 }
 
-/** Same words as the iPhone shield. */
-private object ShieldCopy {
+/** Same words as the iPhone shield. Shared with the accessibility overlay. */
+internal object ShieldCopy {
     fun message(context: Context, endsAtMillis: Long): String {
         val whenText = if (endsAtMillis > System.currentTimeMillis()) {
             context.getString(R.string.shield_timed, clock(endsAtMillis))

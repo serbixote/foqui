@@ -58,6 +58,7 @@ class FocusAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         stopWatching()
+        FocusShieldOverlay.dismiss()
         if (instance == this) instance = null
         super.onDestroy()
     }
@@ -87,12 +88,19 @@ class FocusAccessibilityService : AccessibilityService() {
             ShieldActivity.dismiss()
             return
         }
-        foregroundPackage()?.let { maybeShield(it) }
+        val front = foregroundPackage() ?: return
+        if (shouldBlock(front, store)) {
+            maybeShield(front)
+        } else if (FocusShieldOverlay.isShowing && front != packageName) {
+            // The user left the blocked app underneath the overlay, e.g.
+            // with a home gesture. Nothing is blocked here, so uncover it.
+            FocusShieldOverlay.dismiss()
+        }
     }
 
     private fun maybeShield(packageName: String) {
         if (AppPickerActivity.isOpen) return
-        if (ShieldActivity.isShowing) return
+        if (ShieldActivity.isShowing || FocusShieldOverlay.isShowing) return
         if (SystemClock.uptimeMillis() < ShieldActivity.suppressUntil) return
 
         val store = FocusBlockStore.get(this)
@@ -105,7 +113,14 @@ class FocusAccessibilityService : AccessibilityService() {
         val now = SystemClock.uptimeMillis()
         if (now - lastLaunchAt < 200L) return
         lastLaunchAt = now
-        ShieldActivity.show(this)
+        // Cover the app with an overlay drawn by this service. Starting
+        // ShieldActivity from here is a background activity launch, which
+        // Android silently drops while another app is in front; the shield
+        // then only appeared once Foqui itself came to the front. The
+        // activity remains as a fallback for devices that refuse overlays.
+        if (!FocusShieldOverlay.show(this)) {
+            ShieldActivity.show(this)
+        }
     }
 
     private fun shouldBlock(packageName: String, store: FocusBlockStore): Boolean {
