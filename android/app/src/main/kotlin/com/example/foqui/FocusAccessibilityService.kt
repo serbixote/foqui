@@ -39,14 +39,18 @@ class FocusAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         when (event.eventType) {
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
-            AccessibilityEvent.TYPE_WINDOWS_CHANGED,
-            -> {
-                val fromEvent = event.packageName?.toString().orEmpty()
-                if (fromEvent.isNotEmpty()) maybeShield(fromEvent)
-                val front = foregroundPackage()
-                if (!front.isNullOrEmpty() && front != fromEvent) maybeShield(front)
-            }
+            // A window-state change names the window that just came to the
+            // front, so its package can be shielded right away, with no
+            // window lookup on the hot path.
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ->
+                event.packageName?.toString()?.let { maybeShield(it) }
+            // A windows change names whichever window changed, which is
+            // often an app sitting in the background. Only the focused
+            // window says what is actually in front, so check that alone.
+            // Shielding the event package here covered the launcher with
+            // the shield at random moments during a session.
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED ->
+                foregroundPackage()?.let { maybeShield(it) }
         }
     }
 
@@ -88,6 +92,7 @@ class FocusAccessibilityService : AccessibilityService() {
 
     private fun maybeShield(packageName: String) {
         if (AppPickerActivity.isOpen) return
+        if (ShieldActivity.isShowing) return
         if (SystemClock.uptimeMillis() < ShieldActivity.suppressUntil) return
 
         val store = FocusBlockStore.get(this)
@@ -109,16 +114,23 @@ class FocusAccessibilityService : AccessibilityService() {
         return packageName in store.activePackages()
     }
 
+    /**
+     * The package of the focused app window, or null when none is focused.
+     *
+     * Guessing from an active-but-unfocused window or the last active root
+     * names apps sitting behind the launcher or the shield itself, which
+     * put the shield up when no blocked app was open. During transitions
+     * nothing is focused; the next event or poll tick answers instead.
+     */
     private fun foregroundPackage(): String? {
         val windows = windows
         if (!windows.isNullOrEmpty()) {
             val focused = windows.firstOrNull {
                 it.isFocused && it.type == AccessibilityWindowInfo.TYPE_APPLICATION
-            } ?: windows.firstOrNull {
-                it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION
-            }
-            val packageName = focused?.root?.packageName?.toString()
+            } ?: return null
+            val packageName = focused.root?.packageName?.toString()
             if (!packageName.isNullOrEmpty()) return packageName
+            return null
         }
         return rootInActiveWindow?.packageName?.toString()
     }
@@ -148,9 +160,15 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     companion object {
-        private const val WATCH_MS = 350L
+        private const val WATCH_MS = 250L
         private var instance: FocusAccessibilityService? = null
 
+        /**
+         * Starts the poll when the service is bound, and rechecks at once
+         * when it is already running. Safe to call on a timer: a session
+         * started before the system finished binding this service still
+         * picks up its watcher on the next call instead of never blocking.
+         */
         fun watch() {
             instance?.startWatching()
         }

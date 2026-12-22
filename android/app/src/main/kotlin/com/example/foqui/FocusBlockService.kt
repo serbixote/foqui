@@ -29,7 +29,11 @@ class FocusBlockService : Service() {
                 FocusBlockGuard.sync(this@FocusBlockService)
                 return
             }
-            FocusAccessibilityService.recheck()
+            // watch() also starts the poll when the accessibility service
+            // was not bound yet when the session began. recheck() alone
+            // silently did nothing in that case, and nothing retried, so
+            // the session ran without ever blocking an app.
+            FocusAccessibilityService.watch()
             handler.postDelayed(this, TICK_MS)
         }
     }

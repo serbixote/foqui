@@ -53,7 +53,11 @@ class ShieldActivity : Activity() {
     override fun onPause() {
         if (current == this) isShowing = false
         super.onPause()
-        FocusAccessibilityService.recheck()
+        // No recheck here: a pause also fires for the notification shade,
+        // recents, and leaving through the buttons below, and rechecking
+        // instantly re-shielded from whatever window was underneath. The
+        // accessibility watcher rechecks on its own when a blocked app
+        // really comes back to the front.
     }
 
     override fun onDestroy() {

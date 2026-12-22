@@ -178,15 +178,26 @@ class FocusBlockStore private constructor(
         }
 
         fun isServiceEnabled(context: Context): Boolean {
-            val expected = ComponentName(context, FocusAccessibilityService::class.java).flattenToString()
             val enabled = Settings.Secure.getString(
                 context.contentResolver,
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
             ) ?: return false
+            val serviceClass = FocusAccessibilityService::class.java.name
             val splitter = TextUtils.SimpleStringSplitter(':')
             splitter.setString(enabled)
             while (splitter.hasNext()) {
-                if (splitter.next().equals(expected, ignoreCase = true)) return true
+                // Devices store the component in full or short form
+                // (pkg/.Class). Comparing one exact string missed the
+                // short form and reported a running service as off, so
+                // sessions silently never armed on those phones.
+                val component = ComponentName.unflattenFromString(splitter.next())
+                    ?: continue
+                if (component.packageName != context.packageName) continue
+                if (component.className == serviceClass ||
+                    component.shortClassName == ".FocusAccessibilityService"
+                ) {
+                    return true
+                }
             }
             return false
         }
