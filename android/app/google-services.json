@@ -30,6 +30,14 @@
           }
         },
         {
+          "client_id": "486004582512-lk8c4gnsfr3aedgvi54lppndr37mrf22.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "foqui.theboringbuilders.xyz",
+            "certificate_hash": "e9b7e1c2b5cddbe3bed6d6751e2b266e6222ee0c"
+          }
+        },
+        {
           "client_id": "486004582512-m6ba95qr4ahtgh49ra1s40vnqhost9f4.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
