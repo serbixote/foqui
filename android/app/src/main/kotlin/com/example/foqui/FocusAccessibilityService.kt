@@ -1,166 +1,173 @@
 package com.example.foqui
 
 import android.accessibilityservice.AccessibilityService
-import android.os.Handler
-import android.os.Looper
+import android.content.Intent
+import android.os.Build
+import android.os.SystemClock
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 
 /**
- * Notices when a blocked app comes to the front and covers it with
- * [FocusShieldOverlay].
+ * Tells [FocusBlockEngine] which app came to the front, the moment it does.
  *
- * Window-state events name the app that just came to the front. While a
- * session is running, the service also rechecks that app, so a missed
- * event cannot leave a blocked app open. The service does not read the
- * contents of the screen. Usage Access in [FocusBlockService] is the
- * fallback when this service is unbound.
+ * A window-state event names the app whose window just opened. The window
+ * list says whether that window belongs to an app, so a keyboard, the
+ * notification shade, or another app's floating bubble is not mistaken for
+ * the app in front. The service does not read the contents of the screen,
+ * and it ignores every event while no session is running.
  */
 class FocusAccessibilityService : AccessibilityService() {
-    private val handler = Handler(Looper.getMainLooper())
-    private val watchTick = object : Runnable {
-        override fun run() {
-            recheckNow()
-            if (watching) handler.postDelayed(this, WATCH_MS)
-        }
-    }
-    private var watching = false
+    // The engine asks for the service from its own thread.
+    @Volatile
+    private var connected = false
+
+    @Volatile
+    private var connectionCheckedAt = 0L
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        markConnected()
         FocusBlockGuard.sync(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
+        markConnected()
+        if (!FocusBlockEngine.isWatching) return
         when (event.eventType) {
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                val fromEvent = event.packageName?.toString().orEmpty()
-                if (fromEvent.isNotEmpty()) {
-                    // The overlay is drawn by this app, so its window-state
-                    // event names Foqui. Treating that as leaving the blocked
-                    // app dismissed the shield immediately.
-                    if (fromEvent != packageName || !FocusShieldOverlay.isShowing) {
-                        FocusBlockEngine.onForeground(this, fromEvent, this)
-                    } else if (FocusBlockEngine.lastFrontPackage.isNotEmpty()) {
-                        FocusBlockEngine.onForeground(
-                            this,
-                            FocusBlockEngine.lastFrontPackage,
-                            this,
-                        )
-                    }
-                } else {
-                    foregroundPackage()?.let {
-                        FocusBlockEngine.onForeground(this, it, this)
-                    }
-                }
-            }
-            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
-                if (FocusShieldOverlay.isShowing) return
-                foregroundPackage()?.let { front ->
-                    if (FocusBlockEngine.shouldBlock(this, front, FocusBlockStore.get(this))) {
-                        FocusBlockEngine.onForeground(this, front, this)
-                    }
-                }
-            }
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> onWindowState(event)
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> FocusBlockEngine.onWindowsChanged(this)
         }
     }
 
     override fun onInterrupt() {}
 
+    override fun onUnbind(intent: Intent?): Boolean {
+        release()
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
-        stopWatching()
-        FocusShieldOverlay.dismiss()
-        if (instance == this) instance = null
+        release()
         super.onDestroy()
     }
 
-    private fun startWatching() {
-        if (watching) {
-            recheckNow()
-            return
-        }
-        watching = true
-        handler.removeCallbacks(watchTick)
-        handler.post(watchTick)
-    }
-
-    private fun stopWatching() {
-        watching = false
-        handler.removeCallbacks(watchTick)
-    }
-
-    private fun recheckNow() {
-        val store = FocusBlockStore.get(this)
-        if (!store.hasActiveSession()) {
-            FocusBlockGuard.sync(this)
-            return
-        }
-        if (store.activePackages().isEmpty()) {
-            ShieldActivity.dismiss()
-            return
-        }
-        if (FocusShieldOverlay.isShowing) {
-            val top = topApplicationPackage()
-            if (!top.isNullOrEmpty()) {
-                FocusBlockEngine.onForeground(this, top, this)
-                return
-            }
-            if (FocusBlockEngine.lastFrontPackage.isNotEmpty()) {
-                FocusBlockEngine.onForeground(this, FocusBlockEngine.lastFrontPackage, this)
-            }
-            return
-        }
-        val front = foregroundPackage()
-            ?: FocusUsage.foregroundPackage(this)
-            ?: FocusBlockEngine.lastFrontPackage
-        if (front.isNotEmpty()) {
-            FocusBlockEngine.onForeground(this, front, this)
-        }
-    }
-
-    private fun foregroundPackage(): String? {
-        val windows = windows
-        if (!windows.isNullOrEmpty()) {
-            val focused = windows.firstOrNull {
-                it.isFocused && it.type == AccessibilityWindowInfo.TYPE_APPLICATION
-            } ?: return null
-            val packageName = focused.root?.packageName?.toString()
-            if (!packageName.isNullOrEmpty()) return packageName
-            return null
-        }
-        return rootInActiveWindow?.packageName?.toString()
-    }
-
-    private fun topApplicationPackage(): String? {
-        val windows = windows ?: return null
+    /**
+     * The app the person is looking at, from the window list. Null when the
+     * list cannot say, which includes the time the block cover is up. Call
+     * it on the main thread.
+     */
+    fun topAppPackage(): String? {
+        val all = interactiveWindows() ?: return null
         var top: AccessibilityWindowInfo? = null
-        for (window in windows) {
-            if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+        for (window in all) {
+            if (!isAppWindow(window)) continue
+            if (window.isFocused) {
+                top = window
+                break
+            }
             if (top == null || window.layer > top.layer) top = window
         }
-        val packageName = top?.root?.packageName?.toString()
-        if (!packageName.isNullOrEmpty()) return packageName
-        return null
+        return packageOf(top ?: return null)
+    }
+
+    private fun onWindowState(event: AccessibilityEvent) {
+        val name = event.packageName?.toString()
+        if (name.isNullOrEmpty() || name == packageName) return
+        val window = interactiveWindows()?.firstOrNull { it.id == event.windowId }
+        if (window != null && !isAppWindow(window)) return
+        FocusBlockEngine.onWindow(this, name, wallTime(event), certain = window != null)
+    }
+
+    private fun interactiveWindows(): List<AccessibilityWindowInfo>? {
+        return try {
+            windows
+        } catch (_: RuntimeException) {
+            null
+        }
+    }
+
+    private fun isAppWindow(window: AccessibilityWindowInfo): Boolean {
+        if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) return false
+        // A blocked app left playing in a small floating window is not in front.
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !window.isInPictureInPictureMode
+    }
+
+    private fun packageOf(window: AccessibilityWindowInfo): String? {
+        val root = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                // Only the root is needed. Do not fetch the views under it.
+                window.getRoot(AccessibilityNodeInfo.FLAG_PREFETCH_ANCESTORS)
+            } else {
+                window.root
+            }
+        } catch (_: RuntimeException) {
+            null
+        }
+        val name = root?.packageName?.toString()
+        return if (name.isNullOrEmpty()) null else name
+    }
+
+    /** Event times count from boot. Readings are compared on the wall clock. */
+    private fun wallTime(event: AccessibilityEvent): Long {
+        val now = System.currentTimeMillis()
+        if (event.eventTime <= 0L) return now
+        val age = SystemClock.uptimeMillis() - event.eventTime
+        return if (age in 0L..MAX_EVENT_AGE_MS) now - age else now
+    }
+
+    private fun markConnected() {
+        if (!connected) Log.i(TAG, "accessibility service connected")
+        connected = true
+        connectionCheckedAt = SystemClock.uptimeMillis()
+    }
+
+    /**
+     * Whether the system is still talking to this service.
+     *
+     * After the app's process is killed and restarted, Android can keep the
+     * service bound and listed as on while it sends no events and refuses its
+     * windows. Nothing calls [onUnbind] when that happens. The service
+     * description is only readable over a live connection, so it tells.
+     */
+    private fun isConnected(): Boolean {
+        val now = SystemClock.uptimeMillis()
+        if (now - connectionCheckedAt < CONNECTION_CHECK_MS) return connected
+        connectionCheckedAt = now
+        val alive = try {
+            serviceInfo != null
+        } catch (_: RuntimeException) {
+            false
+        }
+        if (connected && !alive) {
+            Log.w(TAG, "Accessibility is on but the system stopped talking to it. Using Usage Access.")
+        }
+        connected = alive
+        return alive
+    }
+
+    private fun release() {
+        if (instance !== this) return
+        instance = null
+        // An accessibility overlay goes away with the service. The engine
+        // draws the cover again on its next reading if it is still needed.
+        FocusShieldOverlay.dismiss()
     }
 
     companion object {
-        private const val WATCH_MS = 250L
+        private const val TAG = "FoquiBlock"
+        private const val MAX_EVENT_AGE_MS = 10_000L
+        private const val CONNECTION_CHECK_MS = 1_000L
+        @Volatile
         private var instance: FocusAccessibilityService? = null
 
-        fun bound(): FocusAccessibilityService? = instance
-
-        fun watch() {
-            instance?.startWatching()
-        }
-
-        fun idle() {
-            instance?.stopWatching()
-        }
-
-        fun recheck() {
-            instance?.recheckNow()
-        }
+        /**
+         * The service, when the system has bound it and is still talking to
+         * it. May be called from any thread.
+         */
+        fun bound(): FocusAccessibilityService? = instance?.takeIf { it.isConnected() }
     }
 }

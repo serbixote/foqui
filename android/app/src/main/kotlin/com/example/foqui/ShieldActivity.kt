@@ -6,7 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
+import android.util.Log
 import android.view.View
 import android.widget.TextView
 import java.text.DateFormat
@@ -14,58 +14,74 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * The screen shown over an app this session is blocking.
+ * The screen shown in place of an app this session is blocking.
  *
- * OK leaves the blocked app. Go to Foqui opens this app. The block lifts
- * itself when the session timer runs out, even if Foqui is not open.
+ * Being an activity, it sends the blocked app to the background, so the app
+ * stops playing and cannot be used behind it. OK leaves the blocked app. Go
+ * to Foqui opens this app. The block lifts itself when the session timer
+ * runs out, even if Foqui is not open.
  */
 class ShieldActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
+    private var leaving = false
     private val liftBlock = Runnable {
         FocusBlockStore.get(this).clearIfExpired()
         FocusBlockGuard.sync(this)
-        finish()
-        overridePendingTransition(0, 0)
+        close()
+    }
+    private val dropCover = Runnable {
+        // If something else is in front by now, the engine decides about the cover.
+        if (isInFront) FocusShieldOverlay.dismiss()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (FocusBlockStore.get(this).clearIfExpired()) {
-            FocusBlockGuard.sync(this)
-            finish()
-            return
-        }
+        current = this
         setContentView(R.layout.shield_activity)
-        findViewById<TextView>(R.id.shield_message).text =
-            ShieldCopy.message(this, FocusBlockStore.get(this).endsAtMillis())
-        findViewById<TextView>(R.id.shield_open).text = ShieldCopy.openFoqui(this)
         findViewById<View>(R.id.shield_ok).setOnClickListener { goHome() }
         findViewById<View>(R.id.shield_open).setOnClickListener { openFoqui() }
-        scheduleLift()
+        bind()
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        bind()
     }
 
     override fun onResume() {
         super.onResume()
-        current = this
-        isShowing = true
+        if (FocusBlockStore.get(this).activePackages().isEmpty()) {
+            // The session ended or was paused while this screen was away.
+            FocusBlockGuard.sync(this)
+            close()
+            return
+        }
+        if (!FocusBlockEngine.isBlocking) {
+            // The person had already left the blocked app when this opened.
+            close()
+            return
+        }
+        leaving = false
+        isInFront = true
+        FocusBlockEngine.onShieldShown()
+        // The cover is drawn over this screen. It comes down once this
+        // screen has had time to draw, so the blocked app never shows between.
+        handler.removeCallbacks(dropCover)
+        handler.postDelayed(dropCover, COVER_HANDOFF_MS)
     }
 
     override fun onPause() {
-        if (current == this) isShowing = false
+        // Told before the flag drops, so the engine never sees this screen
+        // gone while still holding the reading that raised it.
+        if (isInFront && !leaving && !isFinishing) FocusBlockEngine.onShieldHidden()
+        isInFront = false
         super.onPause()
-        // No recheck here: a pause also fires for the notification shade,
-        // recents, and leaving through the buttons below, and rechecking
-        // instantly re-shielded from whatever window was underneath. The
-        // accessibility watcher rechecks on its own when a blocked app
-        // really comes back to the front.
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(liftBlock)
-        if (current == this) {
-            current = null
-            isShowing = false
-        }
+        handler.removeCallbacks(dropCover)
+        if (current === this) current = null
         super.onDestroy()
     }
 
@@ -74,75 +90,83 @@ class ShieldActivity : Activity() {
         goHome()
     }
 
-    private fun scheduleLift() {
+    private fun bind() {
         val ends = FocusBlockStore.get(this).endsAtMillis()
+        findViewById<TextView>(R.id.shield_message).text = ShieldCopy.message(this, ends)
+        findViewById<TextView>(R.id.shield_open).text = ShieldCopy.openFoqui(this)
+        handler.removeCallbacks(liftBlock)
         if (ends <= 0L) return
-        val delay = ends - System.currentTimeMillis()
-        if (delay <= 0L) {
-            liftBlock.run()
-            return
-        }
-        handler.postDelayed(liftBlock, delay)
+        handler.postDelayed(liftBlock, (ends - System.currentTimeMillis()).coerceAtLeast(0L))
     }
 
     private fun goHome() {
-        suppressBriefly()
+        leaving = true
+        FocusBlockEngine.leave()
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         startActivity(home)
-        finish()
-        overridePendingTransition(0, 0)
+        close()
     }
 
     private fun openFoqui() {
-        suppressBriefly()
+        leaving = true
+        FocusBlockEngine.leave()
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
                 Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         startActivity(intent)
+        close()
+    }
+
+    private fun close() {
         finish()
+        @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
     }
 
     companion object {
-        @Volatile
-        var isShowing: Boolean = false
+        private const val TAG = "FoquiBlock"
+        private const val COVER_HANDOFF_MS = 150L
 
+        /** True while this screen is the one in front. */
         @Volatile
-        var suppressUntil: Long = 0L
+        var isInFront: Boolean = false
+            private set
 
+        // Only the main thread touches this.
         private var current: ShieldActivity? = null
 
+        /**
+         * Opens the block screen over whatever is in front. [context] should
+         * be the accessibility service when it is running, because the system
+         * always lets that service open a screen from the background. May be
+         * called from any thread.
+         */
         fun show(context: Context) {
-            val intent = Intent(context, ShieldActivity::class.java).apply {
-                addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
-                        Intent.FLAG_ACTIVITY_NO_ANIMATION,
-                )
-            }
+            val intent = Intent(context, ShieldActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                    // Not the person leaving the app, so a video app does not
+                    // shrink into a floating window and keep playing.
+                    Intent.FLAG_ACTIVITY_NO_USER_ACTION,
+            )
             try {
                 context.startActivity(intent)
-            } catch (_: RuntimeException) {
-                isShowing = false
+            } catch (error: RuntimeException) {
+                Log.w(TAG, "Could not open the block screen", error)
             }
         }
 
+        /** Closes the block screen if it is open. May be called from any thread. */
         fun dismiss() {
-            FocusShieldOverlay.dismiss()
-            current?.runOnUiThread {
-                current?.finish()
-                current?.overridePendingTransition(0, 0)
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                current?.close()
+            } else {
+                Handler(Looper.getMainLooper()).post { current?.close() }
             }
-            isShowing = false
-        }
-
-        fun suppressBriefly() {
-            suppressUntil = SystemClock.uptimeMillis() + 700L
         }
     }
 }

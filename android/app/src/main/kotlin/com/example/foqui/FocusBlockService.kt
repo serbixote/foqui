@@ -9,38 +9,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
 import androidx.core.app.NotificationCompat
 
 /**
  * Keeps the process alive while a session is blocking apps.
  *
- * Detection still happens in [FocusAccessibilityService]. This service only
- * stops the phone from freezing that watcher after Foqui is left.
+ * [FocusBlockEngine] does the watching. This service only stops the phone
+ * from freezing it after Foqui is left, and starts it again if the system
+ * restarts the process in the middle of a session.
  */
 class FocusBlockService : Service() {
-    private val handler = Handler(Looper.getMainLooper())
-    private val tick = object : Runnable {
-        override fun run() {
-            val store = FocusBlockStore.get(this@FocusBlockService)
-            if (!store.hasActiveSession()) {
-                FocusBlockGuard.sync(this@FocusBlockService)
-                return
-            }
-            // watch() also starts the poll when the accessibility service
-            // was not bound yet when the session began. recheck() alone
-            // silently did nothing in that case, and nothing retried, so
-            // the session ran without ever blocking an app.
-            FocusAccessibilityService.watch()
-            // Usage Access is how AppBlock keeps seeing the foreground app
-            // after Xiaomi unbinds Accessibility but leaves the toggle on.
-            FocusBlockEngine.recheckFromUsage(this@FocusBlockService)
-            handler.postDelayed(this, TICK_MS)
-        }
-    }
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -50,14 +29,8 @@ class FocusBlockService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        handler.removeCallbacks(tick)
-        handler.post(tick)
+        FocusBlockEngine.start(this)
         return START_STICKY
-    }
-
-    override fun onDestroy() {
-        handler.removeCallbacks(tick)
-        super.onDestroy()
     }
 
     private fun startInForeground() {
@@ -110,7 +83,6 @@ class FocusBlockService : Service() {
     companion object {
         private const val CHANNEL_ID = "focus_blocking"
         private const val NOTIFICATION_ID = 71051
-        private const val TICK_MS = 400L
 
         fun start(context: Context) {
             val intent = Intent(context, FocusBlockService::class.java)
@@ -121,8 +93,8 @@ class FocusBlockService : Service() {
                     context.startService(intent)
                 }
             } catch (_: RuntimeException) {
-                // Android can refuse a background start. The accessibility
-                // service still watches while the system keeps it bound.
+                // Android can refuse a background start. The engine still
+                // runs for as long as the accessibility service is bound.
             }
         }
 

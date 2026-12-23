@@ -143,7 +143,7 @@ class FocusShieldPlugin private constructor(
         }
         val sessionEndsAt = longArg(call, "sessionEndsAtMillis")?.takeIf { it > 0L }
         store.pauseUntil(resumeAt, sessionEndsAt)
-        ShieldActivity.dismiss()
+        // The engine takes the block screen down when it sees the pause.
         FocusBlockGuard.sync(appContext)
         result.success(null)
     }

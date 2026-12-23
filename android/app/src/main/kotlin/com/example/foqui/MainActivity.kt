@@ -6,12 +6,12 @@ import io.flutter.embedding.engine.FlutterEngine
 class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
-        FocusAppState.mainResumed = true
+        FocusAppState.resumed(this)
         FocusBlockGuard.sync(this)
     }
 
     override fun onPause() {
-        FocusAppState.mainResumed = false
+        FocusAppState.paused(this)
         super.onPause()
     }
 

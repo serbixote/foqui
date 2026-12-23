@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.Gravity
@@ -15,53 +17,97 @@ import android.view.WindowManager
 import android.widget.TextView
 
 /**
- * The block screen drawn over a blocked app.
+ * The cover drawn over a blocked app the moment it is noticed.
  *
- * AppBlock and Stay Focused cover the blocked app with Display over other
- * apps. An accessibility overlay is the fallback when that permission is
- * missing. Starting [ShieldActivity] from the background is refused while
- * another app is in front.
+ * It looks the same as [ShieldActivity], which opens behind it and takes
+ * over. Drawing a window is immediate, while opening an activity takes a few
+ * frames in which the blocked app would show. On a phone that refuses the
+ * activity, the cover stays up and is the block screen.
+ *
+ * An accessibility overlay is used when the service is running. It needs no
+ * other permission and phone makers do not hide it. Display over other apps
+ * is the fallback for when the service has been stopped.
  */
 object FocusShieldOverlay {
-    private const val TAG = "FoquiShield"
+    private const val TAG = "FoquiBlock"
 
+    private class Request(val app: Context, val service: AccessibilityService?)
+
+    private val main = Handler(Looper.getMainLooper())
+    private val apply = Runnable { applyRequest() }
+
+    /** What was last asked for. Null when no cover is wanted. */
+    @Volatile
+    private var request: Request? = null
+
+    /** True while the cover is on screen. */
     @Volatile
     var isShowing: Boolean = false
         private set
 
+    /**
+     * True once the cover has taken the window focus. Adding a window does
+     * not fail when the phone hides it, but a hidden window is never focused.
+     */
+    @Volatile
+    var isConfirmed: Boolean = false
+        private set
+
+    // Only the main thread touches the window.
     private var view: View? = null
     private var manager: WindowManager? = null
-    private var host: Context? = null
-    private var accessibility: AccessibilityService? = null
 
-    /** Covers the screen. Returns false when the overlay could not be added. */
-    fun show(context: Context, service: AccessibilityService?): Boolean {
-        if (isShowing && view?.isAttachedToWindow == true) return true
-        if (isShowing) dismiss()
+    /**
+     * Covers the screen as soon as the main thread is free. May be called
+     * from any thread, and again while the cover is wanted.
+     */
+    fun show(context: Context, service: AccessibilityService?) {
+        val held = request
+        if (held != null && held.service === service && isShowing) return
+        request = Request(context.applicationContext, service)
+        runOnMain()
+    }
 
-        host = context.applicationContext
-        accessibility = service
+    /** Takes the cover down. May be called from any thread. */
+    fun dismiss() {
+        if (request == null && !isShowing) return
+        request = null
+        runOnMain()
+    }
 
-        // Established blockers draw with Display over other apps. Xiaomi
-        // also needs that permission, plus background pop-ups, or HyperOS
-        // swallows the window and the blocked app stays usable.
-        if (FocusBlockPermissions.hasOverlay(context)) {
-            if (addFrom(context, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)) {
-                return true
-            }
+    private fun runOnMain() {
+        if (Looper.myLooper() == main.looper) {
+            applyRequest()
+        } else {
+            main.removeCallbacks(apply)
+            main.post(apply)
         }
+    }
+
+    /** Makes the window match the last request, whatever order they came in. */
+    private fun applyRequest() {
+        val wanted = request
+        if (wanted == null) {
+            remove()
+            return
+        }
+        if (view != null) return
+        val service = wanted.service
         if (service != null &&
             addFrom(service, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
         ) {
-            return true
+            return
         }
-        return false
+        if (FocusBlockPermissions.hasOverlay(wanted.app)) {
+            addFrom(wanted.app, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        }
     }
 
-    fun dismiss() {
+    private fun remove() {
         val shield = view
         view = null
         isShowing = false
+        isConfirmed = false
         if (shield != null) {
             try {
                 manager?.removeView(shield)
@@ -70,16 +116,26 @@ object FocusShieldOverlay {
             }
         }
         manager = null
-        host = null
-        accessibility = null
     }
 
     private fun addFrom(context: Context, type: Int): Boolean {
         val windowManager = context.getSystemService(WindowManager::class.java) ?: return false
         val shield = inflateShield(context) ?: return false
         bindShield(context, shield)
-        if (!addShield(windowManager, shield, overlayParams(type))) return false
-        remember(windowManager, shield)
+        try {
+            windowManager.addView(shield, overlayParams(type))
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "Could not add the block cover type=$type", error)
+            return false
+        }
+        view = shield
+        manager = windowManager
+        isShowing = true
+        isConfirmed = false
+        shield.viewTreeObserver.addOnWindowFocusChangeListener { focused ->
+            if (focused && view === shield) isConfirmed = true
+        }
+        shield.requestFocus()
         return true
     }
 
@@ -94,15 +150,16 @@ object FocusShieldOverlay {
     }
 
     private fun bindShield(context: Context, shield: View) {
+        val app = context.applicationContext
         shield.findViewById<TextView>(R.id.shield_message).text =
             ShieldCopy.message(context, FocusBlockStore.get(context).endsAtMillis())
         shield.findViewById<TextView>(R.id.shield_open).text = ShieldCopy.openFoqui(context)
-        shield.findViewById<View>(R.id.shield_ok).setOnClickListener { goHome() }
-        shield.findViewById<View>(R.id.shield_open).setOnClickListener { openFoqui() }
+        shield.findViewById<View>(R.id.shield_ok).setOnClickListener { goHome(app) }
+        shield.findViewById<View>(R.id.shield_open).setOnClickListener { openFoqui(context) }
         shield.isFocusableInTouchMode = true
         shield.setOnKeyListener { _, keyCode, event ->
             if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                goHome()
+                goHome(app)
                 true
             } else {
                 false
@@ -120,6 +177,7 @@ object FocusShieldOverlay {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
+            windowAnimations = 0
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -130,49 +188,14 @@ object FocusShieldOverlay {
         }
     }
 
-    private fun addShield(
-        windowManager: WindowManager,
-        shield: View,
-        params: WindowManager.LayoutParams,
-    ): Boolean {
-        return try {
-            windowManager.addView(shield, params)
-            true
-        } catch (error: RuntimeException) {
-            Log.e(TAG, "Could not add the block overlay type=${params.type}", error)
-            false
-        }
+    private fun goHome(context: Context) {
+        FocusBlockEngine.leave()
+        FocusBlockEngine.goHome(context)
     }
 
-    private fun remember(windowManager: WindowManager, shield: View) {
-        view = shield
-        manager = windowManager
-        isShowing = true
-        shield.requestFocus()
-    }
-
-    private fun goHome() {
-        ShieldActivity.suppressBriefly()
-        dismiss()
-        val service = accessibility
-        if (service?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) == true) {
-            return
-        }
-        val context = host ?: return
-        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        try {
-            context.startActivity(home)
-        } catch (_: RuntimeException) {
-            // The overlay is gone; the watcher rechecks on its own.
-        }
-    }
-
-    private fun openFoqui() {
-        ShieldActivity.suppressBriefly()
-        dismiss()
-        val context = host ?: return
+    /** [context] is the one the cover was added from, which may open activities. */
+    private fun openFoqui(context: Context) {
+        FocusBlockEngine.leave()
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
@@ -180,8 +203,8 @@ object FocusShieldOverlay {
         }
         try {
             context.startActivity(intent)
-        } catch (_: RuntimeException) {
-            // A tap on the overlay is a user action, so this normally opens.
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "Could not open Foqui from the block cover", error)
         }
     }
 }

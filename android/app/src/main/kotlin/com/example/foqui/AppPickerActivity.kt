@@ -82,14 +82,14 @@ class AppPickerActivity : Activity() {
         }
     }
 
-    override fun onStart() {
-        super.onStart()
-        isOpen = true
+    override fun onResume() {
+        super.onResume()
+        FocusAppState.resumed(this)
     }
 
-    override fun onStop() {
-        isOpen = false
-        super.onStop()
+    override fun onPause() {
+        FocusAppState.paused(this)
+        super.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -181,9 +181,6 @@ class AppPickerActivity : Activity() {
     companion object {
         const val EXTRA_LIST_ID = "listId"
         private const val STATE_SELECTED = "selected"
-
-        @Volatile
-        var isOpen: Boolean = false
     }
 }
 
