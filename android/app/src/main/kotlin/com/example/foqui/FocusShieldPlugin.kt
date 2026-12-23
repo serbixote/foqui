@@ -3,7 +3,6 @@ package com.example.foqui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -27,11 +26,18 @@ class FocusShieldPlugin private constructor(
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "familyControlsStatus" -> result.success(store.status(appContext))
+            "blockingSetup" -> result.success(FocusBlockPermissions.snapshot(appContext))
             "requestFamilyControlsAuthorization" -> requestAuthorization(result)
             "openSystemSettings" -> {
                 store.markPrompted()
-                result.success(openAccessibilitySettings())
+                result.success(openNextSetup())
             }
+            "openBatterySettings" -> result.success(
+                FocusBlockPermissions.openBatterySettings(activityRef.get(), appContext),
+            )
+            "openXiaomiAutostart" -> result.success(
+                FocusBlockPermissions.openXiaomiAutostart(activityRef.get(), appContext),
+            )
             "presentAppPicker" -> presentPicker(call, result)
             "commitSelection" -> {
                 val listId = stringArg(call, "listId")
@@ -74,18 +80,13 @@ class FocusShieldPlugin private constructor(
     }
 
     private fun requestAuthorization(result: MethodChannel.Result) {
-        if (FocusBlockStore.isServiceEnabled(appContext)) {
+        if (FocusBlockPermissions.canBlock(appContext)) {
             result.success("approved")
             return
         }
-        // Already asked once. Later taps use Open Settings, same as iOS after a denial.
-        if (store.status(appContext) == "denied") {
-            result.success("denied")
-            return
-        }
         store.markPrompted()
-        openAccessibilitySettings()
-        result.success("notDetermined")
+        openNextSetup()
+        result.success(store.status(appContext))
     }
 
     private fun presentPicker(call: MethodCall, result: MethodChannel.Result) {
@@ -94,7 +95,7 @@ class FocusShieldPlugin private constructor(
             result.error("BAD_ARGS", "Missing list id.", null)
             return
         }
-        if (!FocusBlockStore.isServiceEnabled(appContext)) {
+        if (!FocusBlockPermissions.canBlock(appContext)) {
             result.error("NOT_AUTHORIZED", null, null)
             return
         }
@@ -119,7 +120,7 @@ class FocusShieldPlugin private constructor(
             result.error("BAD_ARGS", "Missing session details.", null)
             return
         }
-        if (!FocusBlockStore.isServiceEnabled(appContext)) {
+        if (!FocusBlockPermissions.canBlock(appContext)) {
             result.error("NOT_AUTHORIZED", null, null)
             return
         }
@@ -170,20 +171,8 @@ class FocusShieldPlugin private constructor(
         return stored
     }
 
-    private fun openAccessibilitySettings(): Boolean {
-        val activity = activityRef.get()
-        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-        return try {
-            if (activity != null && !activity.isFinishing) {
-                activity.startActivity(intent)
-            } else {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                appContext.startActivity(intent)
-            }
-            true
-        } catch (_: RuntimeException) {
-            false
-        }
+    private fun openNextSetup(): Boolean {
+        return FocusBlockPermissions.openNext(activityRef.get(), appContext)
     }
 
     companion object {

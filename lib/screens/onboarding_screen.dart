@@ -1201,7 +1201,7 @@ class _PermissionBody extends StatelessWidget {
           ),
           body: tr(
             blocksWithAccessibility
-                ? 'android_permission_body'
+                ? 'android_setup_body'
                 : 'onboarding_permission_body',
           ),
           compact: compact,

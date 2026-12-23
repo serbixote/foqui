@@ -34,6 +34,9 @@ class FocusBlockService : Service() {
             // silently did nothing in that case, and nothing retried, so
             // the session ran without ever blocking an app.
             FocusAccessibilityService.watch()
+            // Usage Access is how AppBlock keeps seeing the foreground app
+            // after Xiaomi unbinds Accessibility but leaves the toggle on.
+            FocusBlockEngine.recheckFromUsage(this@FocusBlockService)
             handler.postDelayed(this, TICK_MS)
         }
     }

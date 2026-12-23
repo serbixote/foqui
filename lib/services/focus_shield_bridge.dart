@@ -104,13 +104,49 @@ String describeShieldFailure(FocusShieldException exception) {
   }
 }
 
-/// True on Android, where blocking uses an accessibility service.
+/// True on Android, where blocking uses Usage Access, overlay, and Accessibility.
 bool get blocksWithAccessibility => !kIsWeb && Platform.isAndroid;
+
+class BlockingSetup {
+  const BlockingSetup({
+    required this.overlay,
+    required this.usage,
+    required this.accessibility,
+    required this.battery,
+    required this.xiaomi,
+    this.xiaomiPopup,
+  });
+
+  final bool overlay;
+  final bool usage;
+  final bool accessibility;
+  final bool battery;
+  final bool xiaomi;
+  final bool? xiaomiPopup;
+
+  bool get ready =>
+      overlay && usage && accessibility && (xiaomiPopup ?? true);
+
+  static BlockingSetup? fromChannel(Object? raw) {
+    if (raw is! Map) return null;
+    bool flag(String key) => raw[key] == true;
+    final popup = raw['xiaomiPopup'];
+    return BlockingSetup(
+      overlay: flag('overlay'),
+      usage: flag('usage'),
+      accessibility: flag('accessibility'),
+      battery: flag('battery'),
+      xiaomi: flag('xiaomi'),
+      xiaomiPopup: popup is bool ? popup : null,
+    );
+  }
+}
 
 /// Talks to the system that shields apps during a focus session.
 ///
-/// iOS uses Family Controls. Android uses an accessibility service that
-/// notices which app is open and shows the block screen.
+/// iOS uses Family Controls. Android uses the same stack as AppBlock and
+/// Stay Focused: Usage Access to see the app in front, Display over other
+/// apps to cover it, and Accessibility for a faster reading.
 class FocusShieldBridge {
   FocusShieldBridge({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel('foqui/focus_shield');
@@ -152,6 +188,37 @@ class FocusShieldBridge {
       return await _channel.invokeMethod<bool>('openSystemSettings') ?? false;
     } catch (error, stack) {
       debugPrint('openSystemSettings failed: $error\n$stack');
+      return false;
+    }
+  }
+
+  Future<BlockingSetup?> blockingSetup() async {
+    if (!blocksWithAccessibility) return null;
+    try {
+      final raw = await _channel.invokeMethod<Object?>('blockingSetup');
+      return BlockingSetup.fromChannel(raw);
+    } catch (error, stack) {
+      debugPrint('blockingSetup failed: $error\n$stack');
+      return null;
+    }
+  }
+
+  Future<bool> openBatterySettings() async {
+    if (!blocksWithAccessibility) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openBatterySettings') ?? false;
+    } catch (error, stack) {
+      debugPrint('openBatterySettings failed: $error\n$stack');
+      return false;
+    }
+  }
+
+  Future<bool> openXiaomiAutostart() async {
+    if (!blocksWithAccessibility) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openXiaomiAutostart') ?? false;
+    } catch (error, stack) {
+      debugPrint('openXiaomiAutostart failed: $error\n$stack');
       return false;
     }
   }

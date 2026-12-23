@@ -33,11 +33,20 @@ class _ScreenTimeSheetState extends ConsumerState<ScreenTimeSheet>
     with WidgetsBindingObserver {
   var _busy = false;
   var _closed = false;
+  BlockingSetup? _setup;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _refreshSetup();
+  }
+
+  Future<void> _refreshSetup() async {
+    if (!blocksWithAccessibility) return;
+    final setup = await ref.read(focusShieldBridgeProvider).blockingSetup();
+    if (!mounted) return;
+    setState(() => _setup = setup);
   }
 
   @override
@@ -50,6 +59,7 @@ class _ScreenTimeSheetState extends ConsumerState<ScreenTimeSheet>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !mounted) return;
     ref.read(authorizationProvider.notifier).refresh();
+    _refreshSetup();
   }
 
   void _finish() {
@@ -67,6 +77,7 @@ class _ScreenTimeSheetState extends ConsumerState<ScreenTimeSheet>
     setState(() => _busy = true);
     try {
       final status = await ref.read(authorizationProvider.notifier).request();
+      await _refreshSetup();
       if (status.isAuthorized) _finish();
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -124,9 +135,34 @@ class _ScreenTimeSheetState extends ConsumerState<ScreenTimeSheet>
                   ),
                   if (blocksWithAccessibility) ...[
                     const SizedBox(height: 18),
-                    const _Point('android_point_list'),
+                    _SetupPoint(
+                      labelKey: 'android_step_overlay',
+                      done: _setup?.overlay ?? false,
+                    ),
                     const SizedBox(height: 12),
-                    const _Point('android_point_timer'),
+                    _SetupPoint(
+                      labelKey: 'android_step_usage',
+                      done: _setup?.usage ?? false,
+                    ),
+                    const SizedBox(height: 12),
+                    _SetupPoint(
+                      labelKey: 'android_step_accessibility',
+                      done: _setup?.accessibility ?? false,
+                    ),
+                    if (_setup?.xiaomi ?? false) ...[
+                      const SizedBox(height: 12),
+                      _SetupPoint(
+                        labelKey: 'android_step_xiaomi_popup',
+                        done: _setup?.xiaomiPopup ?? false,
+                      ),
+                      const SizedBox(height: 12),
+                      const _Point('android_step_xiaomi_autostart'),
+                    ],
+                    const SizedBox(height: 12),
+                    _SetupPoint(
+                      labelKey: 'android_step_battery',
+                      done: _setup?.battery ?? false,
+                    ),
                     const SizedBox(height: 12),
                     const _Point('android_point_scope'),
                   ],
@@ -183,7 +219,7 @@ _ScreenTimeCopy _copyFor(
             : 'screen_time_sheet_denied_title',
       ),
       body: tr(
-        android ? 'android_sheet_denied_body' : 'screen_time_sheet_denied_body',
+        android ? 'android_setup_denied' : 'screen_time_sheet_denied_body',
       ),
       action: tr('home_open_settings'),
       openSettings: true,
@@ -193,24 +229,37 @@ _ScreenTimeCopy _copyFor(
         android ? 'android_sheet_title' : 'screen_time_sheet_unknown_title',
       ),
       body: tr(
-        android ? 'android_sheet_body' : 'screen_time_sheet_unknown_body',
+        android ? 'android_setup_body' : 'screen_time_sheet_unknown_body',
       ),
       action: tr('screen_time_try_again'),
       openSettings: false,
     ),
     _ => _ScreenTimeCopy(
       title: tr(android ? 'android_sheet_title' : 'screen_time_sheet_title'),
-      body: tr(android ? 'android_sheet_body' : 'screen_time_sheet_body'),
+      body: tr(android ? 'android_setup_body' : 'screen_time_sheet_body'),
       action: tr(android ? 'android_home_allow' : 'home_allow_screen_time'),
       openSettings: false,
     ),
   };
 }
 
-class _Point extends StatelessWidget {
-  const _Point(this.labelKey);
+class _SetupPoint extends StatelessWidget {
+  const _SetupPoint({required this.labelKey, required this.done});
 
   final String labelKey;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Point(labelKey, done: done);
+  }
+}
+
+class _Point extends StatelessWidget {
+  const _Point(this.labelKey, {this.done = true});
+
+  final String labelKey;
+  final bool done;
 
   @override
   Widget build(BuildContext context) {
@@ -222,9 +271,9 @@ class _Point extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Icon(
-            CupertinoIcons.checkmark,
+            done ? CupertinoIcons.checkmark : CupertinoIcons.circle,
             size: 16,
-            color: scheme.primary,
+            color: done ? scheme.primary : scheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(width: 10),

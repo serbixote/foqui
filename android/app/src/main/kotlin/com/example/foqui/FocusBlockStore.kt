@@ -22,7 +22,7 @@ class FocusBlockStore private constructor(
     private val prefs: SharedPreferences,
 ) {
     fun status(context: Context): String {
-        if (isServiceEnabled(context)) return "approved"
+        if (FocusBlockPermissions.canBlock(context)) return "approved"
         if (prefs.getBoolean(PROMPTED, false)) return "denied"
         return "notDetermined"
     }
@@ -178,6 +178,12 @@ class FocusBlockStore private constructor(
         }
 
         fun isServiceEnabled(context: Context): Boolean {
+            val master = Settings.Secure.getInt(
+                context.contentResolver,
+                Settings.Secure.ACCESSIBILITY_ENABLED,
+                0,
+            )
+            if (master == 0) return false
             val enabled = Settings.Secure.getString(
                 context.contentResolver,
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,

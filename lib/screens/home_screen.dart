@@ -375,21 +375,21 @@ class _PermissionBanner extends ConsumerWidget {
       ),
       FamilyControlsAuthorization.denied =>
         android
-            ? (tr('android_home_denied_lead'), tr('android_home_denied'))
+            ? (tr('android_setup_denied_lead'), tr('android_setup_denied'))
             : (
                 tr('home_screen_time_denied_lead'),
                 tr('home_screen_time_denied'),
               ),
       FamilyControlsAuthorization.unknown =>
         android
-            ? (tr('android_home_needed_lead'), tr('android_home_needed'))
+            ? (tr('android_setup_needed_lead'), tr('android_setup_needed'))
             : (
                 tr('home_screen_time_unknown_lead'),
                 tr('home_screen_time_unknown'),
               ),
       _ =>
         android
-            ? (tr('android_home_needed_lead'), tr('android_home_needed'))
+            ? (tr('android_setup_needed_lead'), tr('android_setup_needed'))
             : (
                 tr('home_screen_time_needed_lead'),
                 tr('home_screen_time_needed'),
