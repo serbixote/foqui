@@ -1,27 +1,31 @@
 package com.example.foqui
 
 import android.app.Activity
+import android.app.AlarmManager
 import android.app.AppOpsManager
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 
 /**
- * Permissions established Android blockers ask for.
+ * Permissions AppBlock asks for on Android to block apps.
  *
- * AppBlock, Stay Focused, and similar apps detect the foreground app with
- * Usage Access, cover it with Display over other apps, and use Accessibility
- * for a faster reading. Xiaomi, Redmi, and POCO also need Autostart and
- * background pop-ups, or HyperOS swallows the block screen.
+ * Usage Access sees the app in front. Display over other apps draws the lock
+ * screen. Xiaomi, Redmi, and POCO also need background pop-ups and Autostart,
+ * or HyperOS swallows that lock screen. Accessibility is not required.
  */
 object FocusBlockPermissions {
     fun canBlock(context: Context): Boolean {
         if (!hasOverlay(context) || !hasUsageAccess(context)) return false
-        if (!FocusBlockStore.isServiceEnabled(context)) return false
+        if (!hasNotifications(context) || !hasExactAlarms(context)) return false
+        if (!ignoringBatteryOptimizations(context)) return false
         if (isXiaomi() && xiaomiPopupGranted(context) == false) return false
         return true
     }
@@ -49,6 +53,24 @@ object FocusBlockPermissions {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
+    fun hasNotifications(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) return false
+        }
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return true
+        return manager.areNotificationsEnabled()
+    }
+
+    fun hasExactAlarms(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarms = context.getSystemService(AlarmManager::class.java) ?: return true
+        return alarms.canScheduleExactAlarms()
+    }
+
     fun ignoringBatteryOptimizations(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
         val power = context.getSystemService(PowerManager::class.java) ?: return true
@@ -63,7 +85,8 @@ object FocusBlockPermissions {
 
     /**
      * Xiaomi's "Display pop-up windows while running in the background".
-     * Null when this phone is not Xiaomi, or the hidden AppOp cannot be read.
+     * True only when the hidden AppOp is actually allowed. Null when this
+     * phone is not Xiaomi, or the AppOp cannot be read.
      */
     fun xiaomiPopupGranted(context: Context): Boolean? {
         if (!isXiaomi()) return null
@@ -81,8 +104,7 @@ object FocusBlockPermissions {
                 Process.myUid(),
                 context.packageName,
             ) as Int
-            // MODE_DEFAULT is common on HyperOS even when the toggle is on.
-            mode != AppOpsManager.MODE_IGNORED && mode != AppOpsManager.MODE_ERRORED
+            mode == AppOpsManager.MODE_ALLOWED
         } catch (_: Exception) {
             null
         }
@@ -92,7 +114,8 @@ object FocusBlockPermissions {
         return mapOf(
             "overlay" to hasOverlay(context),
             "usage" to hasUsageAccess(context),
-            "accessibility" to FocusBlockStore.isServiceEnabled(context),
+            "notifications" to hasNotifications(context),
+            "exactAlarm" to hasExactAlarms(context),
             "battery" to ignoringBatteryOptimizations(context),
             "xiaomi" to isXiaomi(),
             "xiaomiPopup" to xiaomiPopupGranted(context),
@@ -103,6 +126,21 @@ object FocusBlockPermissions {
     fun openNext(activity: Activity?, context: Context): Boolean {
         val app = context.applicationContext
         val intent = nextIntent(app) ?: return false
+        return start(activity, app, intent)
+    }
+
+    fun openStep(activity: Activity?, context: Context, step: String): Boolean {
+        val app = context.applicationContext
+        val intent = when (step) {
+            "usage" -> usageIntent()
+            "overlay" -> overlayIntent(app)
+            "notifications" -> notificationIntent(app)
+            "exactAlarm" -> exactAlarmIntent(app)
+            "battery" -> batteryIntent(app)
+            "xiaomiPopup" -> xiaomiPermissionIntent(app)
+            "xiaomiAutostart" -> return openXiaomiAutostart(activity, app)
+            else -> return false
+        }
         return start(activity, app, intent)
     }
 
@@ -120,15 +158,14 @@ object FocusBlockPermissions {
     }
 
     private fun nextIntent(context: Context): Intent? {
-        if (!hasOverlay(context)) return overlayIntent(context)
         if (!hasUsageAccess(context)) return usageIntent()
-        if (!FocusBlockStore.isServiceEnabled(context)) {
-            return Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-        }
-        if (isXiaomi() && xiaomiPopupGranted(context) == false) {
+        if (!hasOverlay(context)) return overlayIntent(context)
+        if (!hasNotifications(context)) return notificationIntent(context)
+        if (isXiaomi() && xiaomiPopupGranted(context) != true) {
             return xiaomiPermissionIntent(context)
         }
         if (!ignoringBatteryOptimizations(context)) return batteryIntent(context)
+        if (!hasExactAlarms(context)) return exactAlarmIntent(context)
         return null
     }
 
@@ -141,6 +178,26 @@ object FocusBlockPermissions {
 
     private fun usageIntent(): Intent {
         return Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+    }
+
+    private fun notificationIntent(context: Context): Intent {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            }
+        } else {
+            appDetailsIntent(context)
+        }
+    }
+
+    private fun exactAlarmIntent(context: Context): Intent {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = Uri.parse("package:${context.packageName}")
+            }
+        } else {
+            appDetailsIntent(context)
+        }
     }
 
     private fun batteryIntent(context: Context): Intent {

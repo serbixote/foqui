@@ -38,6 +38,16 @@ class FocusShieldPlugin private constructor(
             "openXiaomiAutostart" -> result.success(
                 FocusBlockPermissions.openXiaomiAutostart(activityRef.get(), appContext),
             )
+            "openBlockingSetting" -> {
+                val step = stringArg(call, "step")
+                if (step == null) {
+                    result.error("BAD_ARGS", "Missing setting.", null)
+                    return
+                }
+                result.success(
+                    FocusBlockPermissions.openStep(activityRef.get(), appContext, step),
+                )
+            }
             "presentAppPicker" -> presentPicker(call, result)
             "commitSelection" -> {
                 val listId = stringArg(call, "listId")

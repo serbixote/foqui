@@ -93,8 +93,8 @@ class FocusBlockService : Service() {
                     context.startService(intent)
                 }
             } catch (_: RuntimeException) {
-                // Android can refuse a background start. The engine still
-                // runs for as long as the accessibility service is bound.
+                // Android can refuse a background start. MainActivity starts
+                // the engine again the next time Foqui is opened.
             }
         }
 

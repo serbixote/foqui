@@ -10,13 +10,12 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 
 /**
- * Tells [FocusBlockEngine] which app came to the front, the moment it does.
+ * Optional faster reading of the app in front.
  *
- * A window-state event names the app whose window just opened. The window
- * list says whether that window belongs to an app, so a keyboard, the
- * notification shade, or another app's floating bubble is not mistaken for
- * the app in front. The service does not read the contents of the screen,
- * and it ignores every event while no session is running.
+ * Usage Access is enough to block apps. When this service is already on, a
+ * window-state event can name the app that just opened a little sooner. The
+ * service does not read the contents of the screen, and it ignores every
+ * event while no session is running.
  */
 class FocusAccessibilityService : AccessibilityService() {
     // The engine asks for the service from its own thread.
@@ -152,9 +151,6 @@ class FocusAccessibilityService : AccessibilityService() {
     private fun release() {
         if (instance !== this) return
         instance = null
-        // An accessibility overlay goes away with the service. The engine
-        // draws the cover again on its next reading if it is still needed.
-        FocusShieldOverlay.dismiss()
     }
 
     companion object {

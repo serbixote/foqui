@@ -84,6 +84,10 @@ class _ScreenTimeSheetState extends ConsumerState<ScreenTimeSheet>
     }
   }
 
+  Future<void> _openStep(String step) async {
+    await ref.read(focusShieldBridgeProvider).openBlockingSetting(step);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -92,6 +96,8 @@ class _ScreenTimeSheetState extends ConsumerState<ScreenTimeSheet>
         ref.watch(authorizationProvider).asData?.value ??
         FamilyControlsAuthorization.notDetermined;
     final copy = _copyFor(status, android: blocksWithAccessibility);
+    final setup = _setup;
+    final androidReady = setup?.ready ?? false;
 
     ref.listen(authorizationProvider, (previous, next) {
       if (next.asData?.value.isAuthorized ?? false) _finish();
@@ -135,40 +141,62 @@ class _ScreenTimeSheetState extends ConsumerState<ScreenTimeSheet>
                   ),
                   if (blocksWithAccessibility) ...[
                     const SizedBox(height: 18),
-                    _SetupPoint(
-                      labelKey: 'android_step_overlay',
-                      done: _setup?.overlay ?? false,
+                    _PermissionRow(
+                      titleKey: 'android_step_usage_title',
+                      bodyKey: 'android_step_usage',
+                      done: setup?.usage ?? false,
+                      onEnable: () => _openStep('usage'),
                     ),
-                    const SizedBox(height: 12),
-                    _SetupPoint(
-                      labelKey: 'android_step_usage',
-                      done: _setup?.usage ?? false,
+                    _PermissionRow(
+                      titleKey: 'android_step_overlay_title',
+                      bodyKey: 'android_step_overlay',
+                      done: setup?.overlay ?? false,
+                      onEnable: () => _openStep('overlay'),
                     ),
-                    const SizedBox(height: 12),
-                    _SetupPoint(
-                      labelKey: 'android_step_accessibility',
-                      done: _setup?.accessibility ?? false,
+                    _PermissionRow(
+                      titleKey: 'android_step_notifications_title',
+                      bodyKey: 'android_step_notifications',
+                      done: setup?.notifications ?? false,
+                      onEnable: () => _openStep('notifications'),
                     ),
-                    if (_setup?.xiaomi ?? false) ...[
-                      const SizedBox(height: 12),
-                      _SetupPoint(
-                        labelKey: 'android_step_xiaomi_popup',
-                        done: _setup?.xiaomiPopup ?? false,
+                    if (setup?.xiaomi ?? false) ...[
+                      _PermissionRow(
+                        titleKey: 'android_step_xiaomi_popup_title',
+                        bodyKey: 'android_step_xiaomi_popup',
+                        done: setup?.xiaomiPopup ?? false,
+                        onEnable: () => _openStep('xiaomiPopup'),
                       ),
-                      const SizedBox(height: 12),
-                      const _Point('android_step_xiaomi_autostart'),
+                      _PermissionRow(
+                        titleKey: 'android_step_xiaomi_autostart_title',
+                        bodyKey: 'android_step_xiaomi_autostart',
+                        done: false,
+                        guided: true,
+                        onEnable: () => _openStep('xiaomiAutostart'),
+                      ),
                     ],
-                    const SizedBox(height: 12),
-                    _SetupPoint(
-                      labelKey: 'android_step_battery',
-                      done: _setup?.battery ?? false,
+                    _PermissionRow(
+                      titleKey: 'android_step_battery_title',
+                      bodyKey: 'android_step_battery',
+                      done: setup?.battery ?? false,
+                      onEnable: () => _openStep('battery'),
+                    ),
+                    _PermissionRow(
+                      titleKey: 'android_step_exact_alarm_title',
+                      bodyKey: 'android_step_exact_alarm',
+                      done: setup?.exactAlarm ?? false,
+                      onEnable: () => _openStep('exactAlarm'),
                     ),
                     const SizedBox(height: 12),
                     const _Point('android_point_scope'),
                   ],
                   const SizedBox(height: 22),
                   FilledButton(
-                    onPressed: _busy ? null : () => _allow(copy.openSettings),
+                    onPressed: _busy
+                        ? null
+                        : () => _allow(
+                            copy.openSettings ||
+                                (blocksWithAccessibility && !androidReady),
+                          ),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(56),
                     ),
@@ -181,7 +209,11 @@ class _ScreenTimeSheetState extends ConsumerState<ScreenTimeSheet>
                               color: scheme.onPrimary,
                             ),
                           )
-                        : Text(copy.action),
+                        : Text(
+                            blocksWithAccessibility && androidReady
+                                ? tr('android_setup_done')
+                                : copy.action,
+                          ),
                   ),
                 ],
               ),
@@ -243,23 +275,86 @@ _ScreenTimeCopy _copyFor(
   };
 }
 
-class _SetupPoint extends StatelessWidget {
-  const _SetupPoint({required this.labelKey, required this.done});
+class _PermissionRow extends StatelessWidget {
+  const _PermissionRow({
+    required this.titleKey,
+    required this.bodyKey,
+    required this.done,
+    required this.onEnable,
+    this.guided = false,
+  });
 
-  final String labelKey;
+  final String titleKey;
+  final String bodyKey;
   final bool done;
+  final bool guided;
+  final VoidCallback onEnable;
 
   @override
   Widget build(BuildContext context) {
-    return _Point(labelKey, done: done);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr(titleKey),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                tr(bodyKey),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (done && !guided)
+                Row(
+                  children: [
+                    Icon(
+                      CupertinoIcons.checkmark_circle_fill,
+                      size: 18,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      tr('android_step_allowed'),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
+                )
+              else
+                FilledButton(
+                  onPressed: onEnable,
+                  child: Text(tr('android_step_enable')),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
 class _Point extends StatelessWidget {
-  const _Point(this.labelKey, {this.done = true});
+  const _Point(this.labelKey);
 
   final String labelKey;
-  final bool done;
 
   @override
   Widget build(BuildContext context) {
@@ -271,9 +366,9 @@ class _Point extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Icon(
-            done ? CupertinoIcons.checkmark : CupertinoIcons.circle,
+            CupertinoIcons.circle,
             size: 16,
-            color: done ? scheme.primary : scheme.onSurfaceVariant,
+            color: scheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(width: 10),

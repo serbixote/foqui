@@ -1,6 +1,5 @@
 package com.example.foqui
 
-import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
@@ -15,63 +14,51 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
- * The cover drawn over a blocked app the moment it is noticed.
+ * The full-screen lock screen drawn over a blocked app.
  *
- * It looks the same as [ShieldActivity], which opens behind it and takes
- * over. Drawing a window is immediate, while opening an activity takes a few
- * frames in which the blocked app would show. On a phone that refuses the
- * activity, the cover stays up and is the block screen.
- *
- * An accessibility overlay is used when the service is running. It needs no
- * other permission and phone makers do not hide it. Display over other apps
- * is the fallback for when the service has been stopped.
+ * Android has no Screen Time shield. The established blocker pattern is a
+ * [WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY] that covers the
+ * distracting app until the person leaves it. This overlay is that screen:
+ * it takes focus, receives taps, and stays up until Home or Foqui is confirmed.
  */
 object FocusShieldOverlay {
     private const val TAG = "FoquiBlock"
 
-    private class Request(val app: Context, val service: AccessibilityService?)
-
     private val main = Handler(Looper.getMainLooper())
     private val apply = Runnable { applyRequest() }
 
-    /** What was last asked for. Null when no cover is wanted. */
+    /** True while the lock screen should be on screen. */
     @Volatile
-    private var request: Request? = null
+    private var wanted = false
 
-    /** True while the cover is on screen. */
+    @Volatile
+    private var appContext: Context? = null
+
+    /** True while the lock screen is attached. */
     @Volatile
     var isShowing: Boolean = false
-        private set
-
-    /**
-     * True once the cover has taken the window focus. Adding a window does
-     * not fail when the phone hides it, but a hidden window is never focused.
-     */
-    @Volatile
-    var isConfirmed: Boolean = false
         private set
 
     // Only the main thread touches the window.
     private var view: View? = null
     private var manager: WindowManager? = null
 
-    /**
-     * Covers the screen as soon as the main thread is free. May be called
-     * from any thread, and again while the cover is wanted.
-     */
-    fun show(context: Context, service: AccessibilityService?) {
-        val held = request
-        if (held != null && held.service === service && isShowing) return
-        request = Request(context.applicationContext, service)
+    /** Covers the screen as soon as the main thread is free. */
+    fun show(context: Context) {
+        appContext = context.applicationContext
+        wanted = true
         runOnMain()
     }
 
-    /** Takes the cover down. May be called from any thread. */
+    /** Takes the lock screen down. */
     fun dismiss() {
-        if (request == null && !isShowing) return
-        request = null
+        if (!wanted && !isShowing) return
+        wanted = false
         runOnMain()
     }
 
@@ -84,59 +71,52 @@ object FocusShieldOverlay {
         }
     }
 
-    /** Makes the window match the last request, whatever order they came in. */
     private fun applyRequest() {
-        val wanted = request
-        if (wanted == null) {
+        if (!wanted) {
             remove()
             return
         }
-        if (view != null) return
-        val service = wanted.service
-        if (service != null &&
-            addFrom(service, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-        ) {
+        if (view != null) {
+            refreshCopy()
             return
         }
-        if (FocusBlockPermissions.hasOverlay(wanted.app)) {
-            addFrom(wanted.app, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        val context = appContext ?: return
+        if (!FocusBlockPermissions.hasOverlay(context)) {
+            Log.w(TAG, "Display over other apps is off. The lock screen cannot be drawn.")
+            return
         }
+        add(context)
     }
 
     private fun remove() {
         val shield = view
         view = null
         isShowing = false
-        isConfirmed = false
         if (shield != null) {
             try {
                 manager?.removeView(shield)
             } catch (_: RuntimeException) {
-                // Already detached, e.g. the service was destroyed first.
+                // Already detached.
             }
         }
         manager = null
     }
 
-    private fun addFrom(context: Context, type: Int): Boolean {
-        val windowManager = context.getSystemService(WindowManager::class.java) ?: return false
-        val shield = inflateShield(context) ?: return false
+    private fun add(context: Context) {
+        val windowManager = context.getSystemService(WindowManager::class.java) ?: return
+        val shield = inflateShield(context) ?: return
         bindShield(context, shield)
         try {
-            windowManager.addView(shield, overlayParams(type))
+            windowManager.addView(shield, overlayParams())
         } catch (error: RuntimeException) {
-            Log.w(TAG, "Could not add the block cover type=$type", error)
-            return false
+            Log.w(TAG, "Could not add the lock screen", error)
+            return
         }
         view = shield
         manager = windowManager
         isShowing = true
-        isConfirmed = false
-        shield.viewTreeObserver.addOnWindowFocusChangeListener { focused ->
-            if (focused && view === shield) isConfirmed = true
-        }
         shield.requestFocus()
-        return true
+        Log.i(TAG, "lock screen shown")
     }
 
     private fun inflateShield(context: Context): View? {
@@ -144,22 +124,21 @@ object FocusShieldOverlay {
         return try {
             LayoutInflater.from(themed).inflate(R.layout.shield_activity, null)
         } catch (error: RuntimeException) {
-            Log.e(TAG, "Could not inflate the block screen", error)
+            Log.e(TAG, "Could not inflate the lock screen", error)
             null
         }
     }
 
     private fun bindShield(context: Context, shield: View) {
-        val app = context.applicationContext
-        shield.findViewById<TextView>(R.id.shield_message).text =
-            ShieldCopy.message(context, FocusBlockStore.get(context).endsAtMillis())
-        shield.findViewById<TextView>(R.id.shield_open).text = ShieldCopy.openFoqui(context)
-        shield.findViewById<View>(R.id.shield_ok).setOnClickListener { goHome(app) }
+        refreshCopy(shield, context)
+        shield.findViewById<View>(R.id.shield_ok).setOnClickListener { goHome(context) }
         shield.findViewById<View>(R.id.shield_open).setOnClickListener { openFoqui(context) }
+        shield.isClickable = true
+        shield.isFocusable = true
         shield.isFocusableInTouchMode = true
         shield.setOnKeyListener { _, keyCode, event ->
             if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                goHome(app)
+                goHome(context)
                 true
             } else {
                 false
@@ -167,12 +146,25 @@ object FocusShieldOverlay {
         }
     }
 
-    private fun overlayParams(type: Int): WindowManager.LayoutParams {
+    private fun refreshCopy() {
+        val shield = view ?: return
+        val context = appContext ?: return
+        refreshCopy(shield, context)
+    }
+
+    private fun refreshCopy(shield: View, context: Context) {
+        shield.findViewById<TextView>(R.id.shield_message).text =
+            ShieldCopy.message(context, FocusBlockStore.get(context).endsAtMillis())
+        shield.findViewById<TextView>(R.id.shield_open).text = ShieldCopy.openFoqui(context)
+    }
+
+    private fun overlayParams(): WindowManager.LayoutParams {
         return WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            type,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT,
         ).apply {
@@ -189,13 +181,11 @@ object FocusShieldOverlay {
     }
 
     private fun goHome(context: Context) {
-        FocusBlockEngine.leave()
-        FocusBlockEngine.goHome(context)
+        FocusBlockEngine.leaveToHome(context)
     }
 
-    /** [context] is the one the cover was added from, which may open activities. */
     private fun openFoqui(context: Context) {
-        FocusBlockEngine.leave()
+        FocusBlockEngine.leaveToFoqui(context)
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
@@ -204,7 +194,28 @@ object FocusShieldOverlay {
         try {
             context.startActivity(intent)
         } catch (error: RuntimeException) {
-            Log.w(TAG, "Could not open Foqui from the block cover", error)
+            Log.w(TAG, "Could not open Foqui from the lock screen", error)
         }
+    }
+}
+
+/** Same words as the iPhone shield. */
+internal object ShieldCopy {
+    fun message(context: Context, endsAtMillis: Long): String {
+        val whenText = if (endsAtMillis > System.currentTimeMillis()) {
+            context.getString(R.string.shield_timed, clock(endsAtMillis))
+        } else {
+            context.getString(R.string.shield_until_finish)
+        }
+        return "${context.getString(R.string.shield_blocking)} $whenText"
+    }
+
+    fun openFoqui(context: Context): String {
+        return context.getString(R.string.shield_open)
+    }
+
+    private fun clock(endsAtMillis: Long): String {
+        val format = DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault())
+        return format.format(Date(endsAtMillis))
     }
 }

@@ -104,14 +104,15 @@ String describeShieldFailure(FocusShieldException exception) {
   }
 }
 
-/// True on Android, where blocking uses Usage Access, overlay, and Accessibility.
+/// True on Android, where blocking uses Usage Access and a lock-screen overlay.
 bool get blocksWithAccessibility => !kIsWeb && Platform.isAndroid;
 
 class BlockingSetup {
   const BlockingSetup({
     required this.overlay,
     required this.usage,
-    required this.accessibility,
+    required this.notifications,
+    required this.exactAlarm,
     required this.battery,
     required this.xiaomi,
     this.xiaomiPopup,
@@ -119,13 +120,19 @@ class BlockingSetup {
 
   final bool overlay;
   final bool usage;
-  final bool accessibility;
+  final bool notifications;
+  final bool exactAlarm;
   final bool battery;
   final bool xiaomi;
   final bool? xiaomiPopup;
 
   bool get ready =>
-      overlay && usage && accessibility && (xiaomiPopup ?? true);
+      overlay &&
+      usage &&
+      notifications &&
+      exactAlarm &&
+      battery &&
+      (xiaomiPopup ?? true);
 
   static BlockingSetup? fromChannel(Object? raw) {
     if (raw is! Map) return null;
@@ -134,7 +141,8 @@ class BlockingSetup {
     return BlockingSetup(
       overlay: flag('overlay'),
       usage: flag('usage'),
-      accessibility: flag('accessibility'),
+      notifications: flag('notifications'),
+      exactAlarm: flag('exactAlarm'),
       battery: flag('battery'),
       xiaomi: flag('xiaomi'),
       xiaomiPopup: popup is bool ? popup : null,
@@ -144,9 +152,9 @@ class BlockingSetup {
 
 /// Talks to the system that shields apps during a focus session.
 ///
-/// iOS uses Family Controls. Android uses the same stack as AppBlock and
-/// Stay Focused: Usage Access to see the app in front, Display over other
-/// apps to cover it, and Accessibility for a faster reading.
+/// iOS uses Family Controls. Android uses the same stack as AppBlock:
+/// Usage Access to see the app in front, and Display over other apps to
+/// draw the lock screen.
 class FocusShieldBridge {
   FocusShieldBridge({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel('foqui/focus_shield');
@@ -219,6 +227,19 @@ class FocusShieldBridge {
       return await _channel.invokeMethod<bool>('openXiaomiAutostart') ?? false;
     } catch (error, stack) {
       debugPrint('openXiaomiAutostart failed: $error\n$stack');
+      return false;
+    }
+  }
+
+  Future<bool> openBlockingSetting(String step) async {
+    if (!blocksWithAccessibility) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openBlockingSetting', {
+            'step': step,
+          }) ??
+          false;
+    } catch (error, stack) {
+      debugPrint('openBlockingSetting failed: $error\n$stack');
       return false;
     }
   }
