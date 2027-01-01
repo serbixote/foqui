@@ -11,6 +11,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.ImageView
@@ -51,6 +52,7 @@ class AppPickerActivity : Activity() {
         }
 
         setContentView(R.layout.app_picker)
+        applySystemBarInsets(findViewById(R.id.picker_root))
         listView = findViewById(R.id.picker_list)
         emptyView = findViewById(R.id.picker_empty)
         adapter = AppAdapter()
@@ -100,6 +102,46 @@ class AppPickerActivity : Activity() {
     override fun onDestroy() {
         if (isFinishing) deliver(null)
         super.onDestroy()
+    }
+
+    /**
+     * Target SDK 36 draws this activity edge to edge, so the title and actions
+     * have to sit below the status bar and above the navigation bar or keyboard.
+     */
+    private fun applySystemBarInsets(root: View) {
+        val startLeft = root.paddingLeft
+        val startTop = root.paddingTop
+        val startRight = root.paddingRight
+        val startBottom = root.paddingBottom
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val left: Int
+            val top: Int
+            val right: Int
+            val bottom: Int
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() or
+                        WindowInsets.Type.displayCutout() or
+                        WindowInsets.Type.ime(),
+                )
+                left = bars.left
+                top = bars.top
+                right = bars.right
+                bottom = bars.bottom
+            } else {
+                @Suppress("DEPRECATION")
+                left = insets.systemWindowInsetLeft
+                @Suppress("DEPRECATION")
+                top = insets.systemWindowInsetTop
+                @Suppress("DEPRECATION")
+                right = insets.systemWindowInsetRight
+                @Suppress("DEPRECATION")
+                bottom = insets.systemWindowInsetBottom
+            }
+            view.setPadding(startLeft + left, startTop + top, startRight + right, startBottom + bottom)
+            insets
+        }
+        root.requestApplyInsets()
     }
 
     private fun saveAndClose() {
