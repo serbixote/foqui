@@ -4,13 +4,14 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.SystemClock
+import android.util.Log
 
 /**
  * The app in front, from Usage Access.
  *
- * Usage Access is a log of events, not a live state. Each poll looks at a
- * short recent window and reports the newest app that came to the front.
- * A multi-hour lookback is never treated as "this app is still open".
+ * Usage Access is a log of events, not a live state. Poll a short window
+ * normally, but include any gap since the last successful query. Android
+ * doesn't repeat a resume event just because our watcher started running again.
  */
 object FocusUsage {
     class Reading(val packageName: String, val at: Long)
@@ -21,13 +22,13 @@ object FocusUsage {
     private const val QUERY_AHEAD_MS = 2_000L
     private const val CLOCK_SLACK_MS = 5_000L
 
-    private var started = false
+    private var lastPollAt = 0L
     private var access = false
     private var accessCheckedAt = 0L
 
     /** Next poll looks back far enough to see the app already in front. */
     fun reset() {
-        started = false
+        lastPollAt = 0L
         accessCheckedAt = 0L
     }
 
@@ -36,10 +37,15 @@ object FocusUsage {
         if (!hasAccess(context)) return null
         val manager = context.getSystemService(UsageStatsManager::class.java) ?: return null
         val now = System.currentTimeMillis()
-        val lookback = if (started) POLL_LOOKBACK_MS else START_LOOKBACK_MS
-        started = true
+        // A cached permission check can outlive the grant. Android may return
+        // empty results during that interval, so overlap it when catching up.
+        val from = if (lastPollAt == 0L) {
+            now - START_LOOKBACK_MS
+        } else {
+            minOf(now - POLL_LOOKBACK_MS, lastPollAt - ACCESS_CHECK_MS)
+        }
         val events = try {
-            manager.queryEvents(now - lookback, now + QUERY_AHEAD_MS)
+            manager.queryEvents(from, now + QUERY_AHEAD_MS)
         } catch (_: RuntimeException) {
             null
         } ?: return null
@@ -57,6 +63,11 @@ object FocusUsage {
             newest = name
             newestAt = event.timeStamp
         }
+        if (lastPollAt != 0L && now - lastPollAt > POLL_LOOKBACK_MS) {
+            Log.i("FoquiBlock", "Usage polling resumed after ${now - lastPollAt} ms; foundResume=${newest != null}")
+        }
+        // Advance only after consuming the query, never on a denied or failed read.
+        lastPollAt = now
         if (newest == null) return null
         return Reading(newest, newestAt)
     }

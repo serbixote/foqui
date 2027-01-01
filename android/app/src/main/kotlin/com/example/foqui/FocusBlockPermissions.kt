@@ -9,7 +9,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
 import androidx.core.content.ContextCompat
@@ -25,8 +24,8 @@ object FocusBlockPermissions {
     fun canBlock(context: Context): Boolean {
         if (!hasOverlay(context) || !hasUsageAccess(context)) return false
         if (!hasNotifications(context) || !hasExactAlarms(context)) return false
-        if (!ignoringBatteryOptimizations(context)) return false
-        if (isXiaomi() && xiaomiPopupGranted(context) == false) return false
+        if (xiaomiPopupGranted(context) == false) return false
+        if (xiaomiAutostartGranted(context) == false) return false
         return true
     }
 
@@ -71,12 +70,6 @@ object FocusBlockPermissions {
         return alarms.canScheduleExactAlarms()
     }
 
-    fun ignoringBatteryOptimizations(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
-        val power = context.getSystemService(PowerManager::class.java) ?: return true
-        return power.isIgnoringBatteryOptimizations(context.packageName)
-    }
-
     fun isXiaomi(): Boolean {
         val maker = Build.MANUFACTURER.lowercase()
         val brand = Build.BRAND.lowercase()
@@ -89,6 +82,15 @@ object FocusBlockPermissions {
      * phone is not Xiaomi, or the AppOp cannot be read.
      */
     fun xiaomiPopupGranted(context: Context): Boolean? {
+        return xiaomiOpAllowed(context, OP_BACKGROUND_START_ACTIVITY)
+    }
+
+    /** Xiaomi's Autostart switch. Null under the same conditions as the pop-up check. */
+    fun xiaomiAutostartGranted(context: Context): Boolean? {
+        return xiaomiOpAllowed(context, OP_AUTO_START)
+    }
+
+    private fun xiaomiOpAllowed(context: Context, op: Int): Boolean? {
         if (!isXiaomi()) return null
         return try {
             val ops = context.getSystemService(AppOpsManager::class.java) ?: return null
@@ -100,7 +102,7 @@ object FocusBlockPermissions {
             )
             val mode = method.invoke(
                 ops,
-                OP_BACKGROUND_START_ACTIVITY,
+                op,
                 Process.myUid(),
                 context.packageName,
             ) as Int
@@ -116,17 +118,19 @@ object FocusBlockPermissions {
             "usage" to hasUsageAccess(context),
             "notifications" to hasNotifications(context),
             "exactAlarm" to hasExactAlarms(context),
-            "battery" to ignoringBatteryOptimizations(context),
             "xiaomi" to isXiaomi(),
             "xiaomiPopup" to xiaomiPopupGranted(context),
+            "xiaomiAutostart" to xiaomiAutostartGranted(context),
         )
     }
 
     /** Opens the next missing setup screen. Returns false when nothing is left. */
     fun openNext(activity: Activity?, context: Context): Boolean {
         val app = context.applicationContext
-        val intent = nextIntent(app) ?: return false
-        return start(activity, app, intent)
+        val intent = nextIntent(app)
+        if (intent != null) return start(activity, app, intent)
+        if (xiaomiAutostartGranted(app) == false) return openXiaomiAutostart(activity, app)
+        return false
     }
 
     fun openStep(activity: Activity?, context: Context, step: String): Boolean {
@@ -136,17 +140,11 @@ object FocusBlockPermissions {
             "overlay" -> overlayIntent(app)
             "notifications" -> notificationIntent(app)
             "exactAlarm" -> exactAlarmIntent(app)
-            "battery" -> batteryIntent(app)
             "xiaomiPopup" -> xiaomiPermissionIntent(app)
             "xiaomiAutostart" -> return openXiaomiAutostart(activity, app)
             else -> return false
         }
         return start(activity, app, intent)
-    }
-
-    fun openBatterySettings(activity: Activity?, context: Context): Boolean {
-        val app = context.applicationContext
-        return start(activity, app, batteryIntent(app))
     }
 
     fun openXiaomiAutostart(activity: Activity?, context: Context): Boolean {
@@ -164,7 +162,6 @@ object FocusBlockPermissions {
         if (isXiaomi() && xiaomiPopupGranted(context) != true) {
             return xiaomiPermissionIntent(context)
         }
-        if (!ignoringBatteryOptimizations(context)) return batteryIntent(context)
         if (!hasExactAlarms(context)) return exactAlarmIntent(context)
         return null
     }
@@ -193,16 +190,6 @@ object FocusBlockPermissions {
     private fun exactAlarmIntent(context: Context): Intent {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                data = Uri.parse("package:${context.packageName}")
-            }
-        } else {
-            appDetailsIntent(context)
-        }
-    }
-
-    private fun batteryIntent(context: Context): Intent {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                 data = Uri.parse("package:${context.packageName}")
             }
         } else {
@@ -260,5 +247,6 @@ object FocusBlockPermissions {
     }
 
     private val XIAOMI = setOf("xiaomi", "redmi", "poco", "blackshark")
+    private const val OP_AUTO_START = 10008
     private const val OP_BACKGROUND_START_ACTIVITY = 10021
 }

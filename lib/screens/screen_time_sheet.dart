@@ -169,17 +169,10 @@ class _ScreenTimeSheetState extends ConsumerState<ScreenTimeSheet>
                       _PermissionRow(
                         titleKey: 'android_step_xiaomi_autostart_title',
                         bodyKey: 'android_step_xiaomi_autostart',
-                        done: false,
-                        guided: true,
+                        done: setup?.xiaomiAutostart ?? false,
                         onEnable: () => _openStep('xiaomiAutostart'),
                       ),
                     ],
-                    _PermissionRow(
-                      titleKey: 'android_step_battery_title',
-                      bodyKey: 'android_step_battery',
-                      done: setup?.battery ?? false,
-                      onEnable: () => _openStep('battery'),
-                    ),
                     _PermissionRow(
                       titleKey: 'android_step_exact_alarm_title',
                       bodyKey: 'android_step_exact_alarm',
@@ -281,13 +274,11 @@ class _PermissionRow extends StatelessWidget {
     required this.bodyKey,
     required this.done,
     required this.onEnable,
-    this.guided = false,
   });
 
   final String titleKey;
   final String bodyKey;
   final bool done;
-  final bool guided;
   final VoidCallback onEnable;
 
   @override
@@ -321,7 +312,7 @@ class _PermissionRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              if (done && !guided)
+              if (done)
                 Row(
                   children: [
                     Icon(

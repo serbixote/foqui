@@ -32,9 +32,6 @@ class FocusShieldPlugin private constructor(
                 store.markPrompted()
                 result.success(openNextSetup())
             }
-            "openBatterySettings" -> result.success(
-                FocusBlockPermissions.openBatterySettings(activityRef.get(), appContext),
-            )
             "openXiaomiAutostart" -> result.success(
                 FocusBlockPermissions.openXiaomiAutostart(activityRef.get(), appContext),
             )

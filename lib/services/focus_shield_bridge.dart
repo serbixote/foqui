@@ -113,39 +113,42 @@ class BlockingSetup {
     required this.usage,
     required this.notifications,
     required this.exactAlarm,
-    required this.battery,
     required this.xiaomi,
     this.xiaomiPopup,
+    this.xiaomiAutostart,
   });
 
   final bool overlay;
   final bool usage;
   final bool notifications;
   final bool exactAlarm;
-  final bool battery;
   final bool xiaomi;
   final bool? xiaomiPopup;
+
+  /// Null when the phone is not Xiaomi or will not say.
+  final bool? xiaomiAutostart;
 
   bool get ready =>
       overlay &&
       usage &&
       notifications &&
       exactAlarm &&
-      battery &&
-      (xiaomiPopup ?? true);
+      (xiaomiPopup ?? true) &&
+      (xiaomiAutostart ?? true);
 
   static BlockingSetup? fromChannel(Object? raw) {
     if (raw is! Map) return null;
     bool flag(String key) => raw[key] == true;
     final popup = raw['xiaomiPopup'];
+    final autostart = raw['xiaomiAutostart'];
     return BlockingSetup(
       overlay: flag('overlay'),
       usage: flag('usage'),
       notifications: flag('notifications'),
       exactAlarm: flag('exactAlarm'),
-      battery: flag('battery'),
       xiaomi: flag('xiaomi'),
       xiaomiPopup: popup is bool ? popup : null,
+      xiaomiAutostart: autostart is bool ? autostart : null,
     );
   }
 }
@@ -208,16 +211,6 @@ class FocusShieldBridge {
     } catch (error, stack) {
       debugPrint('blockingSetup failed: $error\n$stack');
       return null;
-    }
-  }
-
-  Future<bool> openBatterySettings() async {
-    if (!blocksWithAccessibility) return false;
-    try {
-      return await _channel.invokeMethod<bool>('openBatterySettings') ?? false;
-    } catch (error, stack) {
-      debugPrint('openBatterySettings failed: $error\n$stack');
-      return false;
     }
   }
 

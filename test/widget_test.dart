@@ -250,13 +250,10 @@ void main() {
     );
     await settleApp(tester);
 
-    expect(
-      find.textContaining("Foqui won't work without Screen Time permissions."),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Screen Time'), findsNothing);
     expect(
       find.widgetWithText(FilledButton, 'Request Permissions'),
-      findsOneWidget,
+      findsNothing,
     );
 
     await tester.tap(find.byTooltip('Start Focus'));
